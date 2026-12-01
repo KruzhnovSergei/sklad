@@ -264,7 +264,7 @@ label.sn input{width:auto}
     <div class="side-foot">
       <label class="field" for="curWh"><span>Склад по умолчанию</span><select id="curWh" data-ch="curwh"></select></label>
       <span class="who" id="who"></span>
-      <span class="muted" style="font-size:11px">Версия от 27.11.2026 13:18</span>
+      <span class="muted" style="font-size:11px">Версия от 01.12.2026 16:14</span>
     </div>
   </aside>
   <div class="main">
@@ -1254,15 +1254,25 @@ async function saveFile(name,data){const d=window.claude?await window.claude.use
 const EXP_CATS=['Аренда','Зарплата','Коммунальные услуги','Налоги','Реклама','Доставка','Хозяйственные нужды','Ремонт по гарантии','Прочее'];
 /* свои статьи расходов (например «Зарплата руководителя») — хранятся в settings/main.expCats */
 const expCustom=()=>Array.isArray(S.set.expCats)?S.set.expCats.filter(Boolean):[];
-const expCats=()=>{const c=expCustom();const base=EXP_CATS.filter(x=>x!=='Прочее');return [...base,...c.filter(x=>!EXP_CATS.includes(x)),'Прочее']};
-function expCatForm(){openModal(`<h2>Своя статья расхода</h2><p class="muted small">Например: «Зарплата руководителя», «Интернет», «Бензин». Статья появится в «Быстро добавить» и в списке статей, а в отчётах расходы по ней будут отдельной строкой.</p>
-  <label class="field"><span>Название</span><input id="ecName" maxlength="60" placeholder="Зарплата руководителя"></label><p class="err" id="ecErr"></p>
-  ${expCustom().length?`<div class="small muted" style="margin-top:4px">Ваши статьи: ${expCustom().map(c=>`<span class="chip" style="margin:2px">${esc(c)} <button class="x" data-act="expcat-del" data-v="${esc(c)}" aria-label="Убрать статью" style="width:auto;height:auto;padding:0 2px">×</button></span>`).join('')}</div><p class="muted small">Удаление убирает статью только из кнопок — уже записанные расходы останутся.</p>`:''}
-  <div class="row end"><button class="btn ghost" data-act="modal-close">Закрыть</button><button class="btn" data-act="expcat-save">Добавить</button></div>`);setTimeout(()=>$('#ecName')?.focus(),30)}
+const expHide=()=>Array.isArray(S.set.expHide)?S.set.expHide:[];
+const expCats=()=>{const c=expCustom();const base=EXP_CATS.filter(x=>x!=='Прочее'&&!expHide().includes(x));return [...base,...c.filter(x=>!EXP_CATS.includes(x)),'Прочее']};
+function expCatForm(){const cats=expCats().filter(x=>x!=='Прочее');const cnt={};for(const m of S.moneyL)if(m.kind==='out')cnt[m.cat||'Прочее']=(cnt[m.cat||'Прочее']||0)+1;
+  openModal(`<h2>Статьи расходов</h2>
+  <div class="row"><label class="field"><span>Новая статья</span><input id="ecName" maxlength="60" placeholder="Например: Интернет, Бензин, Зарплата руководителя"></label><button class="btn" style="align-self:flex-end" data-act="expcat-save">Добавить</button></div><p class="err" id="ecErr"></p>
+  <div class="tbl" style="max-height:50vh;overflow:auto;flex:none"><table><tbody>${cats.map(c=>`<tr>${S.ecRen===c?`<td colspan="3"><div class="row" style="gap:6px"><input id="ecRen" maxlength="60" value="${esc(c)}" style="flex:1"><button class="btn" style="padding:6px 12px" data-act="expcat-ren-save" data-v="${esc(c)}">Сохранить</button><button class="btn link" data-act="expcat-ren" data-v="">Отмена</button></div></td>`:`<td>${esc(c)}</td><td class="num muted small">${cnt[c]?cnt[c]+' зап.':''}</td><td style="white-space:nowrap;text-align:right"><button class="btn link" style="padding:2px 6px" data-act="expcat-ren" data-v="${esc(c)}">Переименовать</button><button class="btn link bad" style="padding:2px 6px" data-act="expcat-del" data-v="${esc(c)}" aria-label="Убрать статью">×</button></td>`}</tr>`).join('')}</tbody></table></div>
+  <p class="muted small">При переименовании все уже записанные расходы этой статьи тоже переименуются — в отчётах будет одна строка. Удаление (×) убирает статью только из кнопок, записанные расходы остаются. «Прочее» нельзя переименовать или убрать.</p>
+  <div class="row end"><button class="btn ghost" data-act="modal-close">Закрыть</button></div>`);setTimeout(()=>$(S.ecRen?'#ecRen':'#ecName')?.focus(),30)}
 async function expCatSave(){const v=($('#ecName')?.value||'').trim().replace(/\s+/g,' ');const err=$('#ecErr');if(!v){err.textContent='Введите название';return}
-  if(expCats().some(x=>x.toLowerCase()===v.toLowerCase())){err.textContent='Такая статья уже есть';return}const L=[...expCustom(),v];
-  if(await guard(()=>S.db.doc('settings/main').update({expCats:L}),`Статья «${v}» добавлена`,'money')){S.set.expCats=L;closeModal(true);render()}}
-async function expCatDel(v){const L=expCustom().filter(x=>x!==v);if(await guard(()=>S.db.doc('settings/main').update({expCats:L}),'Статья убрана из кнопок','money')){S.set.expCats=L;expCatForm()}}
+  if(expCats().some(x=>x.toLowerCase()===v.toLowerCase())){err.textContent='Такая статья уже есть';return}const L=[...expCustom(),v];const H=expHide().filter(x=>x!==v);
+  if(await guard(()=>S.db.doc('settings/main').update({expCats:L,expHide:H}),`Статья «${v}» добавлена`,'money')){S.set.expCats=L;S.set.expHide=H;expCatForm();render()}}
+async function expCatDel(v){if(!v||v==='Прочее')return;const L=expCustom().filter(x=>x!==v);const H=EXP_CATS.includes(v)?[...new Set([...expHide(),v])]:expHide();if(await guard(()=>S.db.doc('settings/main').update({expCats:L,expHide:H}),'Статья убрана из кнопок','money')){S.set.expCats=L;S.set.expHide=H;expCatForm();render()}}
+async function expCatRen(old){const v=($('#ecRen')?.value||'').trim().replace(/\s+/g,' ');if(!v||v===old){S.ecRen=null;expCatForm();return}
+  if(expCats().some(x=>x!==old&&x.toLowerCase()===v.toLowerCase())&&!confirm(`Статья «${v}» уже есть. Объединить «${old}» с ней?`))return;
+  let L=expCustom().map(x=>x===old?v:x);if(!L.includes(v)&&!EXP_CATS.includes(v))L.push(v);L=[...new Set(L)];const H=EXP_CATS.includes(old)?[...new Set([...expHide(),old])].filter(x=>x!==v):expHide().filter(x=>x!==v);
+  const regs=regList().map(r=>r.cat===old?{...r,cat:v}:r);const docs=S.moneyL.filter(m=>m.kind==='out'&&(m.cat||'Прочее')===old);
+  const ok=await guard(async()=>{for(let i=0;i<docs.length;i+=400){const b=S.db.batch();for(const m of docs.slice(i,i+400))b.update(S.db.doc('money/'+m.id),{cat:v});await b.commit()}
+    await S.db.doc('settings/main').update({expCats:L,expHide:H,regular:regs})},`«${old}» → «${v}»${docs.length?' · переименовано записей: '+docs.length:''}`,'money');
+  if(ok){S.set.expCats=L;S.set.expHide=H;S.set.regular=regs;for(const m of docs)m.cat=v;S.ecRen=null;expCatForm();render()}}
 function accList(){const a=S.set.accounts;return a&&a.length?a:[{id:'cash',name:'Касса (наличные)'},{id:'bank',name:'Банковский счёт'}]}
 const accName=id=>accList().find(a=>a.id===id)?.name||'Счёт';
 function accOf(pay){if(pay==='tumar')return tumAcc();const m={cash:'cash',qr:'bank',transfer:'bank',card:'bank',...(S.set.payAcc||{})};const id=m[pay]||'cash';return accList().some(a=>a.id===id)?id:accList()[0].id}
@@ -1418,7 +1428,7 @@ function vExpenses(){const rg=range();const pl=calcPL(rg);const sc=can('cost');
    <div class="kpi"><span>Расходы</span><b style="color:var(--bad)">${money(pl.exp)}</b></div>
    ${sc?`<div class="kpi main"><span>Чистая прибыль</span><b style="color:${npc}">${money(pl.net)}</b><span>${pl.rev?'рентабельность '+NF.format(r2(pl.net/pl.rev*100))+'%':''}</span></div>`:''}
   </div>
-  <div class="row" style="gap:6px"><span class="muted small">Быстро добавить:</span>${expCats().map(c=>`<button class="btn ghost" style="padding:5px 10px;font-size:13px" data-act="exp-new" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}${can('money')?'<button class="btn link" style="padding:5px 6px;font-size:13px" data-act="expcat-new" title="Добавить свою статью расхода">+ своя статья</button>':''}</div>
+  <div class="row" style="gap:6px"><span class="muted small">Быстро добавить:</span>${expCats().map(c=>`<button class="btn ghost" style="padding:5px 10px;font-size:13px" data-act="exp-new" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}${can('money')?'<button class="btn link" style="padding:5px 6px;font-size:13px" data-act="expcat-new" title="Добавить, переименовать или убрать статьи расходов">+ статьи: добавить / переименовать</button>':''}</div>
   <div class="two">
    <section class="pane"><div class="pane-h"><h2>Расходы за период</h2><span class="muted">${money(pl.exp)}</span></div>
     <div class="tbl scrolly">${list.length?`<table><thead><tr><th>Дата</th><th>Статья</th><th>Комментарий</th><th>Счёт</th><th class="num">Сумма</th><th></th></tr></thead><tbody>${list.map(m=>`<tr><td>${ds(m.at)}</td><td><span class="chip low">${esc(m.cat||'Прочее')}</span></td><td>${esc(m.note||'')}</td><td class="muted">${esc(accName(m.acc))}</td><td class="num">${money(m.amount)}</td><td style="white-space:nowrap">${S.mDel===m.id?`<button class="btn danger" style="padding:4px 8px" data-act="m-del-yes" data-id="${esc(m.id)}">Удалить</button> <button class="btn link" data-act="m-del-no">Нет</button>`:`<button class="btn link" style="padding:2px 6px" data-act="m-edit" data-id="${esc(m.id)}">Изменить</button><button class="x" data-act="m-del" data-id="${esc(m.id)}" aria-label="Удалить">×</button>`}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Расходов за период нет</div>'}</div></section>
@@ -3882,7 +3892,7 @@ cret:t=>cretForm(t.dataset.s,t.dataset.p),
   'po-cancel':t=>{const po=S.posL.find(x=>x.id===t.dataset.id);guard(()=>S.db.collection('pos').doc(t.dataset.id).update({status:'cancel'}),poPaid(po)>0?'Заказ отменён. Оплата осталась авансом у поставщика':'Заказ отменён','stock')},
   'po-reopen':t=>guard(()=>S.db.collection('pos').doc(t.dataset.id).update({status:'open'}),'Заказ снова открыт','stock'),
   ply:t=>{const v=t.dataset.v;S.plY=v==='all'?'all':+v;render()},
-'expcat-new':()=>expCatForm(),'expcat-save':()=>expCatSave(),'expcat-del':t=>expCatDel(t.dataset.v),
+'expcat-new':()=>{S.ecRen=null;expCatForm()},'expcat-ren':t=>{S.ecRen=t.dataset.v||null;expCatForm()},'expcat-ren-save':t=>expCatRen(t.dataset.v),'expcat-save':()=>expCatSave(),'expcat-del':t=>expCatDel(t.dataset.v),
   'exp-new':t=>moneyForm('out',{cat:t.dataset.cat||'Прочее'}),
 'comm-pay':t=>{const x=S.ST[t.dataset.id];moneyForm('out',{cat:'Зарплата',amount:t.dataset.amt,note:`${t.dataset.adv?'Аванс в счёт процента':'Процент от маржи'}: ${x?.label||''}`,staff:t.dataset.id,per:t.dataset.pk})},
 'comm-list':t=>commList(t.dataset.id),
