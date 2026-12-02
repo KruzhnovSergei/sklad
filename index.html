@@ -264,7 +264,7 @@ label.sn input{width:auto}
     <div class="side-foot">
       <label class="field" for="curWh"><span>Склад по умолчанию</span><select id="curWh" data-ch="curwh"></select></label>
       <span class="who" id="who"></span>
-      <span class="muted" style="font-size:11px">Версия от 01.12.2026 16:14</span>
+      <span class="muted" style="font-size:11px">Версия от 02.12.2026 21:56</span>
     </div>
   </aside>
   <div class="main">
@@ -1376,9 +1376,9 @@ function accForm(){const accs=accList().map(a=>({...a}));S.accEdit=accs;const pa
 const accRowsHtml=()=>S.accEdit.map((a,i)=>`<label class="field"><span>${a.id==='cash'?'Наличная касса':'Счёт'}</span><input id="acn${i}" data-in="accname" data-i="${i}" value="${esc(a.name)}"></label>`).join('');
 
 /* ---------- расходы и прибыль ---------- */
-function calcPL(rg){let rev=0,cogs=0,fee=0,ivp=0;for(const o of S.all){if(!inR(o,rg))continue;const dc=(o.items||[]).reduce((a,i,k)=>a+num(i.q)*icost(o,k),0);
-    if(o.type==='sale'){rev+=num(o.total);cogs+=dc;fee+=bfee(o);ivp+=num(S.iv?.doc?.[o.id])}else if(o.type==='ret'){rev-=num(o.total);if(o.restock)cogs-=dc}else if(o.type==='wx')cogs+=dc-num(S.wxBk?.[o.id])}
-  const exp=S.moneyL.filter(m=>m.kind==='out'&&inR(m,rg)).reduce((a,m)=>a+num(m.amount),0);return{rev,cogs,fee,ivp,gross:rev-cogs-fee-ivp,exp,net:rev-cogs-fee-ivp-exp}}
+function calcPL(rg){let rev=0,cogs=0,fee=0,ivp=0,loss=0;for(const o of S.all){if(!inR(o,rg))continue;const dc=(o.items||[]).reduce((a,i,k)=>a+num(i.q)*icost(o,k),0);
+    if(o.type==='sale'){rev+=num(o.total);cogs+=dc;fee+=bfee(o);ivp+=num(S.iv?.doc?.[o.id])}else if(o.type==='ret'){rev-=num(o.total);if(o.restock)cogs-=dc}else if(o.type==='wx')cogs+=dc-num(S.wxBk?.[o.id]);else if(o.type==='off'&&!o.cret)loss+=dc;else if(o.type==='rmar')loss+=num(S.rmaL?.[o.id])}
+  const exp=S.moneyL.filter(m=>m.kind==='out'&&inR(m,rg)).reduce((a,m)=>a+num(m.amount),0);return{rev,cogs,fee,ivp,loss,gross:rev-cogs-fee-ivp-loss,exp,net:rev-cogs-fee-ivp-loss-exp}}
 const ymKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
 const monthName=d=>d.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
 function regList(){return S.set.regular||[]}
@@ -1424,7 +1424,7 @@ function vExpenses(){const rg=range();const pl=calcPL(rg);const sc=can('cost');
   <div class="row between"><div class="row">${periodBar()}</div><button class="btn" data-act="exp-new">+ Добавить расход</button></div>
   <div class="kpis">
    <div class="kpi"><span>Выручка</span><b>${money(pl.rev)}</b></div>
-   ${sc?`<div class="kpi"><span>Себестоимость проданного</span><b>${money(pl.cogs)}</b></div>${pl.fee>0.004?`<div class="kpi"><span>Доля банка за рассрочку</span><b>${money(pl.fee)}</b><small>не прибыль и не расход</small></div>`:''}${Math.abs(pl.ivp)>0.004?`<div class="kpi"><span>Прибыль с чужого товара</span><b>${money(pl.ivp)}</b><small>${esc(ivList().map(x=>x.name).join(', '))} — не ваша прибыль</small></div>`:''}<div class="kpi"><span>Валовая прибыль</span><b>${money(pl.gross)}</b></div>`:''}
+   ${sc?`<div class="kpi"><span>Себестоимость проданного</span><b>${money(pl.cogs)}</b></div>${pl.fee>0.004?`<div class="kpi"><span>Доля банка за рассрочку</span><b>${money(pl.fee)}</b><small>не прибыль и не расход</small></div>`:''}${Math.abs(pl.ivp)>0.004?`<div class="kpi"><span>Прибыль с чужого товара</span><b>${money(pl.ivp)}</b><small>${esc(ivList().map(x=>x.name).join(', '))} — не ваша прибыль</small></div>`:''}${pl.loss>0.004?`<div class="kpi"><span>Списания и брак</span><b style="color:var(--bad)">${money(pl.loss)}</b><small>списанный товар и потери по браку</small></div>`:''}<div class="kpi"><span>Валовая прибыль</span><b>${money(pl.gross)}</b></div>`:''}
    <div class="kpi"><span>Расходы</span><b style="color:var(--bad)">${money(pl.exp)}</b></div>
    ${sc?`<div class="kpi main"><span>Чистая прибыль</span><b style="color:${npc}">${money(pl.net)}</b><span>${pl.rev?'рентабельность '+NF.format(r2(pl.net/pl.rev*100))+'%':''}</span></div>`:''}
   </div>
@@ -2099,7 +2099,7 @@ function vReports(){if(S.repView==='opt')return vOptCli();if(S.repWh&&S.repWh!==
   const docCost=o=>(o.items||[]).reduce((a,i,k)=>a+num(i.q)*icost(o,k),0);
   const gross=sales.reduce((s,o)=>s+num(o.total),0);const retSum=rets.reduce((s,o)=>s+num(o.total),0);const rev=gross-retSum;const wxCost=wxs.reduce((s,o)=>s+docCost(o)-num(S.wxBk?.[o.id]),0);
   const cogs=sales.reduce((s,o)=>s+docCost(o),0)-rets.filter(o=>o.restock).reduce((s,o)=>s+docCost(o),0)+wxCost;
-  const isOW=o=>!!S.W[o.wh]?.office;const offProp=ops.filter(o=>o.type==='off'&&isOW(o)).reduce((s,o)=>s+docTotal(o),0);const feeT=sales.reduce((s,o)=>s+bfee(o),0);const ivT=sales.reduce((s,o)=>s+num(S.iv?.doc?.[o.id]),0);const prof=rev-cogs-offProp-feeT-ivT;const inAll=ops.filter(o=>o.type==='in'&&!isOW(o));const initIn=inAll.filter(o=>o.init).reduce((s,o)=>s+docTotal(o),0);const consIn=inAll.filter(o=>o.cons&&!o.init).reduce((s,o)=>s+docTotal(o),0);const cretS=ops.filter(o=>o.type==='off'&&o.cret&&!isOW(o)).reduce((s,o)=>s+docTotal(o),0);const purch=inAll.filter(o=>!o.init).reduce((s,o)=>s+docTotal(o),0)-cretS;const propIn=ops.filter(o=>o.type==='in'&&isOW(o)&&!o.init).reduce((s,o)=>s+docTotal(o),0);const offs=ops.filter(o=>o.type==='off'&&!o.cret&&!isOW(o)).reduce((s,o)=>s+docTotal(o),0)+ops.filter(o=>o.type==='rmar').reduce((s,o)=>s+num(S.rmaL?.[o.id]),0);
+  const isOW=o=>!!S.W[o.wh]?.office;const offProp=ops.filter(o=>o.type==='off'&&isOW(o)).reduce((s,o)=>s+docTotal(o),0);const feeT=sales.reduce((s,o)=>s+bfee(o),0);const ivT=sales.reduce((s,o)=>s+num(S.iv?.doc?.[o.id]),0);const lossT=ops.filter(o=>o.type==='off'&&!o.cret&&!isOW(o)).reduce((s,o)=>s+docTotal(o),0)+ops.filter(o=>o.type==='rmar').reduce((s,o)=>s+num(S.rmaL?.[o.id]),0);const prof=rev-cogs-offProp-feeT-ivT-lossT;const inAll=ops.filter(o=>o.type==='in'&&!isOW(o));const initIn=inAll.filter(o=>o.init).reduce((s,o)=>s+docTotal(o),0);const consIn=inAll.filter(o=>o.cons&&!o.init).reduce((s,o)=>s+docTotal(o),0);const cretS=ops.filter(o=>o.type==='off'&&o.cret&&!isOW(o)).reduce((s,o)=>s+docTotal(o),0);const purch=inAll.filter(o=>!o.init).reduce((s,o)=>s+docTotal(o),0)-cretS;const propIn=ops.filter(o=>o.type==='in'&&isOW(o)&&!o.init).reduce((s,o)=>s+docTotal(o),0);const offs=ops.filter(o=>o.type==='off'&&!o.cret&&!isOW(o)).reduce((s,o)=>s+docTotal(o),0)+ops.filter(o=>o.type==='rmar').reduce((s,o)=>s+num(S.rmaL?.[o.id]),0);
   const discG=sales.reduce((s,o)=>s+(o.items||[]).reduce((a,i)=>a+num(i.q)*num(i.price)-isum(i),0),0);
   let debtG=sales.filter(o=>!o.cust).reduce((s,o)=>s+num(o.total)-num(o.paid??o.total),0),debtR=0,advUsed=0,debtLeft=debtG;
   {const CB={},FQ={};const ch=S.sales.filter(o=>o.cust&&(o.type==='sale'||o.type==='pay')).sort((a,b)=>(a.at||'').localeCompare(b.at||''));
@@ -2122,8 +2122,8 @@ function vReports(){if(S.repView==='opt')return vOptCli();if(S.repWh&&S.repWh!==
       const t=(top[i.p]??={q:0,rev:0,prof:0});t.q+=num(i.q);t.rev+=r;t.prof+=pf})}
   for(const o of rets){payIn[o.pay||'cash']=(payIn[o.pay||'cash']||0)-num(o.total);const d=new Date(o.at);const b=B[idx[bkey(d)]];
     (o.items||[]).forEach((i,k)=>{const r=isum(i),pf=r-(o.restock?num(i.q)*icost(o,k):0);if(b){b.rev-=r;b.prof-=pf}const t=(top[i.p]??={q:0,rev:0,prof:0});t.q-=num(i.q);t.rev-=r;t.prof-=pf})}
-  for(const o of wxs){const d=new Date(o.at);const b=B[idx[monthly?d.getFullYear()+'-'+d.getMonth():dkey(d)]];if(b)b.prof-=docCost(o)-num(S.wxBk?.[o.id])}
-  for(const o of ops){if(o.type!=='off'||!isOW(o))continue;const d=new Date(o.at);const b=B[idx[monthly?d.getFullYear()+'-'+d.getMonth():dkey(d)]];if(b)b.prof-=docTotal(o)}
+  for(const o of wxs){const d=new Date(o.at);const b=B[idx[bkey(d)]];if(b)b.prof-=docCost(o)-num(S.wxBk?.[o.id])}
+  for(const o of ops){if(!((o.type==='off'&&!o.cret)||o.type==='rmar'))continue;const d=new Date(o.at);const b=B[idx[bkey(d)]];if(b)b.prof-=o.type==='rmar'?num(S.rmaL?.[o.id]):docTotal(o)}
   const topL=Object.entries(top).sort((a,b)=>b[1].rev-a[1].rev).slice(0,10);const topMax=topL[0]?.[1].rev||1;
   const gL=Object.entries(Object.entries(top).reduce((m,[p,t])=>{const g=pgroup(p);const x=(m[g]??={q:0,rev:0,prof:0});x.q+=t.q;x.rev+=t.rev;x.prof+=t.prof;return m},{})).sort((a,b)=>b[1].rev-a[1].rev);const gMax=Math.max(1,gL[0]?.[1].rev||1);
   const recv=Object.values(payIn).reduce((a,b)=>a+b,0);
@@ -2135,7 +2135,7 @@ function vReports(){if(S.repView==='opt')return vOptCli();if(S.repWh&&S.repWh!==
    <div class="row"><select id="repWh" data-ch="repwh" style="width:auto" aria-label="Склад"><option value="all">Все склады</option>${saleWhs().map(w=>`<option value="${esc(w.id)}"${w.id===S.repWh?' selected':''}>${esc(w.name)}</option>`).join('')}</select><button class="btn ghost" data-act="exp-sales">Продажи в CSV</button></div></div>
   <div class="kpis">
    <div class="kpi main"><span>Выручка</span><b>${money(rev)}</b></div>
-   ${sc?`<div class="kpi"><span>Валовая прибыль</span><b style="color:${prof<0?'var(--bad)':'var(--good)'}">${money(prof)}</b><small>маржа ${rev?NF.format(r2(prof/rev*100)):0}%${offProp?' · списано имущества '+money(offProp):''}${feeT>0.004?' · без доли банка за рассрочку '+money(feeT):''}${Math.abs(ivT)>0.004?' · без прибыли с чужого товара '+money(ivT):''}</small></div>`:''}
+   ${sc?`<div class="kpi"><span>Валовая прибыль</span><b style="color:${prof<0?'var(--bad)':'var(--good)'}">${money(prof)}</b><small>маржа ${rev?NF.format(r2(prof/rev*100)):0}%${lossT>0.004?' · без списаний и брака '+money(lossT):''}${offProp?' · списано имущества '+money(offProp):''}${feeT>0.004?' · без доли банка за рассрочку '+money(feeT):''}${Math.abs(ivT)>0.004?' · без прибыли с чужого товара '+money(ivT):''}</small></div>`:''}
    ${sc?(()=>{const ex=S.moneyL.filter(m=>m.kind==='out'&&inR(m,rg)).reduce((a,m)=>a+num(m.amount),0);const np=prof-ex;return `<div class="kpi"><span>Чистая прибыль</span><b style="color:${np<0?'var(--bad)':'var(--good)'}">${money(np)}</b><small>расходы ${money(ex)}</small></div>`})():''}
    <div class="kpi"><span>Средний чек</span><b>${money(sales.length?gross/sales.length:0)}</b><small>${sales.length} чек.</small></div>
    <div class="kpi"><span>Скидки</span><b>${money(discG)}</b></div>
