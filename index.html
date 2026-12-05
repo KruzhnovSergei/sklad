@@ -264,7 +264,7 @@ label.sn input{width:auto}
     <div class="side-foot">
       <label class="field" for="curWh"><span>Склад по умолчанию</span><select id="curWh" data-ch="curwh"></select></label>
       <span class="who" id="who"></span>
-      <span class="muted" style="font-size:11px">Версия от 03.12.2026 13:39</span>
+      <span class="muted" style="font-size:11px">Версия от 05.12.2026 14:07</span>
     </div>
   </aside>
   <div class="main">
@@ -2750,6 +2750,7 @@ function repPages(d){const K=200/150,PW=1240,PH=1754,M=70,CW=PW-2*M,F='Arial, "H
   page();
   d.shop.forEach((l,i)=>text(l,i?18:22,!i,'#111','left',i?26:30));y+=20;
   text(d.title,30,true,'#111','center',40);y+=2;for(const s of d.sub)text(s,19,false,'#444','center',27);y+=18;
+  if(d.to&&d.to.length){text('Покупатель:',17,true,'#555','left',25);d.to.forEach((l,i)=>text(l,18,i===0,'#111','left',25));y+=16}
   const cw=d.cols.map(t=>t[1]*CW),P=8,LH=24,fs=17;
   const fmt=(v,i)=>typeof v==='number'?NF.format(d.cols[i][2]==='q'?r3(v):r2(v)):String(v??'');
   const hdr=()=>{font(15,true);const hs=d.cols.map((t,i)=>wrap(t[0],cw[i]-2*P));const h=Math.max(...hs.map(a=>a.length))*21+2*P;x.fillStyle='#e8e8e8';x.fillRect(M,y,CW,h);x.strokeStyle='#888';x.lineWidth=1;
@@ -2772,7 +2773,7 @@ function repXlsx(d){const X=v=>String(v??'').replace(/[\u0000-\u0008\u000B\u000C
   const add=(cx,ht)=>{r++;rows.push(`<row r="${r}"${ht?` ht="${ht}" customHeight="1"`:''}>${cx(r)}</row>`)};
   const full=(t,s,ht)=>{add(()=>cell(t,0,s)+d.cols.slice(1).map((_,i)=>cell('',i+1,s)).join(''),ht);merges.push(`A${r}:${last}${r}`)};
   d.shop.forEach((l,i)=>full(l,i?8:1));add(()=>'');
-  full(d.title,2,26);for(const s of d.sub)full(s,3,16);add(()=>'');
+  full(d.title,2,26);for(const s of d.sub)full(s,3,16);add(()=>'');if(d.to&&d.to.length){full('Покупатель:',8);d.to.forEach((l,i)=>full(l,i?8:1));add(()=>'')}
   add(()=>d.cols.map((c,i)=>cell(c[0],i,c[2]?12:4)).join(''),Math.max(20,Math.max(...d.cols.map((c,i)=>lines(c[0],widths[i])))*13+4));
   for(const row of d.rows){const vals=row.cells.map((v,i)=>i===1&&row.note?v+'\n'+row.note:v);const h=Math.max(...vals.map((v,i)=>typeof v==='number'?1:lines(v,widths[i])));
     add(()=>vals.map((v,i)=>cell(v,i,row.bold?(d.cols[i][2]==='m'?13:d.cols[i][2]?15:6):(d.cols[i][2]==='m'?10:d.cols[i][2]?11:5))).join(''),Math.max(18,h*13.5+4))}
@@ -3170,6 +3171,9 @@ function vCalc(){calcLoad();const c=calcState();const T=calcTot();const lists=S.
    <p class="muted small" style="margin-bottom:10px">Черновой расчёт: ничего не создаётся в товарах, остатках и документах. В строке комплектующего начните вводить модель, например <b>12400F</b> или <b>b760</b> — найдутся позиции из всех загруженных прайсов${c.own?' и из нашего склада':''}, отсортированные по цене. Расчёт сохраняется на этом компьютере.</p>
    ${S.pllErr?`<div class="banner" style="margin:0 0 10px">Нет доступа к прайсам поставщиков (${esc(S.pllErr)}). Владельцу нужно обновить правила доступа Firebase.</div>`:''}
    <div class="row" style="margin-bottom:10px;align-items:flex-end"><label class="field" style="flex:1 1 320px"><span>Название сборки (для КП)</span><input data-in="calcf" data-f="title" value="${esc(c.title||'')}" placeholder="Например: Игровой ПК i5-12400F / RTX 4060"></label>${saleWhs().length>1?`<label class="field" style="flex:0 1 240px"><span>КП от имени точки</span><select data-ch="calckpwh">${saleWhs().map(w=>`<option value="${esc(w.id)}"${w.id===((c.kpWh&&S.W[c.kpWh])?c.kpWh:S.curWh)?' selected':''}>${esc(reqOf(w.id).shopName||w.name)}</option>`).join('')}</select></label>`:''}</div>
+   <details style="margin:-4px 0 10px"${(c.client||'').trim()?' open':''}><summary class="small" style="cursor:pointer;color:var(--accent,#1F6B4E)">Для кого КП — реквизиты организации (необязательно)</summary>
+    <textarea data-in="calcf" data-f="client" rows="4" style="margin-top:6px" placeholder="Например:&#10;ОсОО «Название»&#10;ИНН: …  Код ОКПО: …&#10;Адрес: …">${esc(c.client||'')}</textarea>
+    <p class="muted small" style="margin:2px 0 0">Если заполнено — в КП (PDF, Excel, картинка и текст) появится блок «Покупатель» с этими данными. Обычным клиентам можно не заполнять.</p></details>
    <label class="check" style="margin:-4px 0 10px"><input type="checkbox" data-ch="calckpp"${c.kpp?' checked':''}> В КП показывать цену каждой детали (с наценкой; в сумме — цена клиенту)</label>
    <div class="tbl"><table><thead><tr><th style="width:170px">Комплектующее</th><th>Выбранная позиция</th><th class="num" style="width:70px">Кол-во</th><th class="num">Цена, сом</th><th class="num">Сумма</th><th></th></tr></thead><tbody>
    ${c.lines.map((l,i)=>`<tr><td><input data-in="calcl" data-i="${i}" data-f="label" value="${esc(l.label)}" style="padding:6px 8px;font-weight:600"></td>
@@ -3431,14 +3435,14 @@ function calcItemPrices(){const c=calcState();const T=calcTot();const L=c.lines.
   let diff=Math.round(base)-R.reduce((a,r)=>a+r.sum,0);if(diff&&R.length){const k=R.reduce((b,r,i)=>r.q===1&&(b<0||r.sum>R[b].sum)?i:b,-1);if(k>=0){R[k].u+=diff;R[k].sum+=diff;diff=0}}
   return{R,work:work+diff}}
 function calcSpec(){const c=calcState();const T=calcTot();const s=S.set;const L=c.lines.filter(l=>l.pick);let n=0;
-  return{title:'КОММЕРЧЕСКОЕ ПРЕДЛОЖЕНИЕ',sheet:'КП',shop:(()=>{const q=reqOf(calcState().kpWh&&S.W[calcState().kpWh]?calcState().kpWh:S.curWh);return[q.shopName||'Магазин',q.shopAddr||'',q.shopPhone?'Тел.: '+q.shopPhone:''].filter(Boolean)})(),sub:[`${c.title?c.title+' · ':''}от ${ds(now())}`],
+  return{title:'КОММЕРЧЕСКОЕ ПРЕДЛОЖЕНИЕ',sheet:'КП',shop:(()=>{const q=reqOf(calcState().kpWh&&S.W[calcState().kpWh]?calcState().kpWh:S.curWh);return[q.shopName||'Магазин',q.shopAddr||'',q.shopPhone?'Тел.: '+q.shopPhone:''].filter(Boolean)})(),sub:[`${c.title?c.title+' · ':''}от ${ds(now())}`],to:(c.client||'').split('\n').map(x=>x.trim()).filter(Boolean),
     ...(c.kpp?(()=>{const P=calcItemPrices();const rows=P.R.map(r=>({cells:[++n,r.l.label,r.l.pick.n,r.q,r.u,r.sum]}));if(P.work>0)rows.push({cells:[++n,'Работа','Сборка и настройка',1,P.work,P.work]});rows.push({bold:true,cells:['','','Итого','','',T.price]});
       return{cols:[['№',.05,'q'],['Комплектующее',.17],['Наименование',.44],['Кол-во',.08,'q'],['Цена',.12,'m'],['Сумма',.14,'m']],rows}})():{cols:[['№',.06,'q'],['Комплектующее',.22],['Наименование',.6],['Кол-во',.12,'q']],rows:L.map(l=>({cells:[++n,l.label,l.pick.n,Math.max(1,num(l.q)||1)]}))}),
     after:[...(num(c.work)&&!c.kpp?[['Сборка и настройка включены в стоимость',false]]:[]),[`Итоговая стоимость: ${money(T.price)}`,true],...(T.bprice?[[`Стоимость в рассрочку: ${money(T.bprice)}`,true]]:[]),['Предложение действительно 3 дня. Цены могут измениться в зависимости от наличия у поставщиков.',false]]}}
 
 /* КП текстом и картинкой — для директа Instagram, где нельзя отправить PDF */
 function kpText(){const c=calcState();const T=calcTot();const L=c.lines.filter(l=>l.pick);const P=c.kpp?calcItemPrices():null;const q=reqOf(c.kpWh&&S.W[c.kpWh]?c.kpWh:S.curWh);
-  const out=[`🖥 ${c.title||'Сборка компьютера'}`,''];
+  const out=[`🖥 ${c.title||'Сборка компьютера'}`,''];const to=(c.client||'').split('\n').map(x=>x.trim()).filter(Boolean);if(to.length)out.push('Покупатель:',...to,'');
   out.push('Комплектующие:');
   (P?P.R:L.map(l=>({l,q:Math.max(1,num(l.q)||1)}))).forEach(r=>{const l=r.l;out.push(`• ${l.label?l.label+': ':''}${l.pick.n}${r.q>1?' × '+r.q:''}${P?' — '+money(r.sum):''}`)});
   if(P&&P.work>0)out.push(`• Сборка и настройка — ${money(P.work)}`);else if(num(c.work))out.push('• Сборка и настройка включены в стоимость');
