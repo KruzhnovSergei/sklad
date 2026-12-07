@@ -264,7 +264,7 @@ label.sn input{width:auto}
     <div class="side-foot">
       <label class="field" for="curWh"><span>Склад по умолчанию</span><select id="curWh" data-ch="curwh"></select></label>
       <span class="who" id="who"></span>
-      <span class="muted" style="font-size:11px">Версия от 07.12.2026 17:26</span>
+      <span class="muted" style="font-size:11px">Версия от 07.12.2026 18:06</span>
     </div>
   </aside>
   <div class="main">
@@ -2991,25 +2991,30 @@ const billIsCalc=()=>S.billSrc==='calc';
 const billWh=()=>{if(billIsCalc()){const c=calcState();return c.kpWh&&S.W[c.kpWh]?c.kpWh:S.curWh}return S.inv.wh};
 const billCur=()=>billIsCalc()?calcState().bill:S.inv.bill;
 function calcBillLines(b){const c=calcState();const T=calcTot();const n=Math.max(1,Math.round(num(b?.n))||1);const L=c.lines.filter(l=>l.pick);
-  if(b?.mode==='parts'){const P=calcItemPrices();const rows=P.R.map(r=>({name:(r.l.label?r.l.label+': ':'')+r.l.pick.n,q:r.q*n,u:'шт',price:r.u,sum:r2(r.sum*n)}));if(P.work>0)rows.push({name:'Сборка и настройка компьютера',q:n,u:'усл.',price:P.work,sum:r2(P.work*n)});return rows.map((r,i)=>({n:i+1,...r}))}
+  if(b?.mode==='parts'){const P=calcItemPrices();const rows=P.R.map(r=>({name:(r.l.label&&!/^комплектующ/i.test(r.l.label.trim())?r.l.label+': ':'')+r.l.pick.n,q:r.q*n,u:'шт',price:r.u,sum:r2(r.sum*n)}));if(P.work>0)rows.push({name:'Сборка и настройка компьютера',q:n,u:'усл.',price:P.work,sum:r2(P.work*n)});return rows.map((r,i)=>({n:i+1,...r}))}
   const comp=L.map(l=>{const q=Math.max(1,num(l.q)||1);return (q>1?q+'× ':'')+l.pick.n}).join('; ');
   return[{n:1,name:`Системный блок${c.title?' «'+c.title.trim()+'»':''}${comp?' в составе: '+comp:''}`,q:n,u:'шт',price:T.price,sum:r2(T.price*n)}]}
 function billLines(){if(billIsCalc())return calcBillLines(calcState().bill);const v=S.inv;return v.items.filter(l=>invQty(l)>0).map((l,i)=>{const q=invQty(l),s=invSum(l);return{n:i+1,name:pname(l.p)+((l.sn||[]).length?` (S/N: ${l.sn.join(', ')})`:''),q,u:unit(l.p),price:q?r2(s/q):0,sum:s}})}
+/* реквизиты покупателя, вписанные одним столбцом: название/ИНН/адрес — влево, р/с, банк, БИК — вправо */
+function billSplit(L,R){L=String(L||'');R=String(R||'');if(R.trim())return[L,R];const a=[],b=[];
+  String(L).split('\n').forEach((ln,i)=>{const t=ln.trim();if(!t)return;const bank=/(^|[\s(])(р\s*\/\s*с|р\/сч|р\.\s*с|расч[её]тн|сч[её]т\s*№|бик|swift|iban)/i.test(t)||(i>0&&/банк|bank/i.test(t));(bank?b:a).push(t)});
+  const r=[];for(const t of b){if(/^бик/i.test(t)&&r.length&&!/бик/i.test(r[r.length-1]))r[r.length-1]+=' '+t;else r.push(t)}return[a.join('\n'),r.join('\n')]}
 function billData(){const b=billCur(),s=reqOf(billWh());const rows=billLines();const total=r2(rows.reduce((a,r)=>a+r.sum,0));
   const fixL=t=>String(t||'').replace(/[ \t]*,?[ \t]*(?=ИНН)/g,'\n').replace(/^\n+/,'').replace(/\n{2,}/g,'\n');const fixR=t=>String(t||'').replace(/[ \t]*,?[ \t]+(?=(ОАО|ЗАО|ОсОО|ПАО|АО|ЗАО)[\s«"])/g,'\n').replace(/^\n+/,'').replace(/\n{2,}/g,'\n');
   const orgL=fixL([s.legalName||s.shopName||'Магазин',s.inn?'ИНН '+s.inn:''].filter(Boolean).join(' '));const BL=s.banks;const bk=BL[b.bankIdx||0]||BL[0]||{};const orgR=[bk.acct?'р/счет '+bk.acct:'',[bk.bank,bk.bik?'БИК '+bk.bik:''].filter(Boolean).join(' ')].filter(Boolean).join('\n');
-  return{title:`Счет на оплату № ${b.no} от ${dLong(b.date)}`,orgL,orgR:fixR(orgR),buyerL:fixL(b.buyer||'—'),buyerR:fixR(acctFix(b.buyerBank||'')),rows,total,words:billWords(total),sign:s.signName||'',acc:s.accName||s.signName||''}}
+  const [bL,bR]=billSplit(b.buyer,b.buyerBank);return{title:`Счет на оплату № ${b.no} от ${dLong(b.date)}`,orgL,orgR:fixR(orgR),buyerL:fixL(bL||'—'),buyerR:fixR(acctFix(bR)),rows,total,words:billWords(total),sign:s.signName||'',acc:s.accName||s.signName||''}}
 function billForm(src){S.billSrc=src||'inv';const isC=billIsCalc();const cs=isC?calcState():null;
   if(isC){if(!cs.lines.some(l=>l.pick)){toast('Сначала выберите комплектующие');return}if(!(calcTot().price>0)){toast('Нет цены клиенту — укажите цены комплектующих');return}}
   const v=isC?{bill:cs.bill,wh:billWh(),items:[]}:S.inv;if(!isC&&!v.items.length){toast('Сначала добавьте товары');return}
   const c=!isC&&v.cust?S.C[v.cust]:null;const nextNo=v.bill?.no||String(num(S.set.billNo)+1||1);
   const buyer=v.bill?.buyer||(isC?(cs.client||'').trim():'')||(c?[c.name,c.inn?'ИНН: '+c.inn:''].filter(Boolean).join('\n'):'');
   const buyerBank=v.bill?.buyerBank??(c?[c.acct?'р/счет '+c.acct:'',[c.bank,c.bik?'БИК '+c.bik:''].filter(Boolean).join(' ')].filter(Boolean).join('\n'):'');
+  const [buyer_,buyerBank_]=billSplit(buyer,buyerBank);
   openModal(`<h2>Счёт на оплату</h2>${isC?`<p class="muted small">Счёт по текущему расчёту: цена клиенту ${money(calcTot().price)} за компьютер. Товара может не быть на складе — в остатках ничего не меняется.</p>
   <div class="row" style="flex:none;align-items:flex-end"><label class="field" style="flex:1 1 260px"><span>Как показать в счёте</span><select id="bf-mode"><option value="one"${(v.bill?.mode||(cs.kpp?'parts':'one'))==='one'?' selected':''}>Одной строкой — системный блок с составом</option><option value="parts"${(v.bill?.mode||(cs.kpp?'parts':'one'))==='parts'?' selected':''}>По комплектующим (цены с наценкой)</option></select></label><label class="field" style="flex:0 1 160px"><span>Сколько компьютеров</span><input id="bf-n" inputmode="numeric" value="${esc(v.bill?.n||'1')}"></label></div>`
   :`<p class="muted small">В счёт попадут все товары, которые сейчас в накладной: ${v.items.length} поз. на ${money(v.items.reduce((a,l)=>a+invSum(l),0))}.</p>`}
   <div class="row" style="flex:none"><label class="field" style="flex:0 1 140px"><span>Номер счёта</span><input id="bf-no" value="${esc(nextNo)}"></label><label class="field"><span>Дата</span><input type="date" id="bf-date" value="${esc(v.bill?.date||dayKey(now()))}"></label></div>
-  <div class="row" style="flex:none;align-items:flex-start"><label class="field"><span>Покупатель: название и ИНН</span><textarea class="plain" id="bf-buyer" rows="3" placeholder="ОсОО «Название»   ИНН: …">${esc(buyer)}</textarea></label><label class="field"><span>Банковские реквизиты покупателя</span><textarea class="plain" id="bf-bank" rows="3" placeholder="1030120008697801&#10;ОАО «Банк» БИК 103001">${esc(buyerBank)}</textarea></label></div>
+  <div class="row" style="flex:none;align-items:flex-start"><label class="field"><span>Покупатель: название и ИНН</span><textarea class="plain" id="bf-buyer" rows="4" placeholder="ОсОО «Название»   ИНН: …">${esc(buyer_)}</textarea></label><label class="field"><span>Банковские реквизиты покупателя</span><textarea class="plain" id="bf-bank" rows="4" placeholder="1030120008697801&#10;ОАО «Банк» БИК 103001">${esc(buyerBank_)}</textarea></label></div>
   ${reqOf(billWh()).banks.length>1?`<label class="field" style="flex:none"><span>Наш банковский счёт в счёте</span><select id="bf-bk">${reqOf(billWh()).banks.map((x,i)=>`<option value="${i}"${i===(v.bill?.bankIdx||0)?' selected':''}>${esc([x.bank,x.acct?'р/с '+x.acct:''].filter(Boolean).join(' · ')||'Банк '+(i+1))}</option>`).join('')}</select></label>`:''}
   ${reqOf(billWh()).inn&&reqOf(billWh()).banks.length?'':'<div class="banner" style="margin:0">Ваши ИНН или банковские реквизиты не заполнены. Их можно указать в «Настройки» → «Реквизиты магазина».</div>'}
   <div class="err" id="bf-err"></div>
