@@ -264,7 +264,7 @@ label.sn input{width:auto}
     <div class="side-foot">
       <label class="field" for="curWh"><span>Склад по умолчанию</span><select id="curWh" data-ch="curwh"></select></label>
       <span class="who" id="who"></span>
-      <span class="muted" style="font-size:11px">Версия от 05.12.2026 14:07</span>
+      <span class="muted" style="font-size:11px">Версия от 07.12.2026 17:26</span>
     </div>
   </aside>
   <div class="main">
@@ -2879,7 +2879,7 @@ function vInvEdit(){const v=S.inv;const sc=can('cost');const o=v.doc;const lock=
    <div class="field" style="flex:1 1 260px"><span>Способ оплаты</span><div class="seg">${Object.entries(PAY).map(([k,t])=>`<button data-act="invpay" data-v="${k}" aria-pressed="${v.pay===k}"${dis}>${t}</button>`).join('')}</div></div>
    <div id="invAccBox" style="flex:1 1 200px">${accBox(v.pay,'invAcc',v.acc||null,'На какой счёт')}</div></div>
   <div class="row"><input id="invNote" data-in="invnote" value="${esc(v.note)}" placeholder="Комментарий: доверенность, адрес доставки" style="flex:1 1 300px"${dis}><span class="err" id="invErr"></span>
-   ${v.items.length?`<button class="btn ghost" data-act="bill-open">Счёт на оплату</button>`:''}${ro_?'':`<button class="btn ghost" data-act="inv-close">Отмена</button><button class="btn" data-act="inv-save"${v.items.length?'':' disabled'}>${v.id?'Сохранить изменения':'Провести накладную'}</button>`}</div>
+   ${v.items.length?`<button class="btn ghost" data-act="bill-open" data-src="inv">Счёт на оплату</button>`:''}${ro_?'':`<button class="btn ghost" data-act="inv-close">Отмена</button><button class="btn" data-act="inv-save"${v.items.length?'':' disabled'}>${v.id?'Сохранить изменения':'Провести накладную'}</button>`}</div>
   <div class="row" style="gap:10px"><p class="small muted" id="invInfo" style="margin:0"></p>${!ro_&&v.cust&&debtOf(v.cust)-(v.id&&v.doc.cust===v.cust?num(v.doc.total)-num(v.doc.paid??v.doc.total):0)<-0.004?'<button class="btn link" data-act="inv-adv">Списать из предоплаты</button>':''}</div></section>`}
 function updInv(){const v=S.inv;if(!v)return;let t=0,c=0;v.items.forEach((l,i)=>{const s=invSum(l);t+=s;const lc=invLineCost(l);c+=lc;const e=$('#is'+i);if(e)e.textContent=NF.format(r2(s));const f=$('#ic'+i);if(f)f.textContent=NF.format(r2(lc))});
   const e=$('#invTot');if(e)e.textContent=money(t);const p=$('#invProf');if(p)p.textContent=v.items.length?`Себестоимость ${money(c)} · прибыль ${money(t-c)}`:'';
@@ -2987,26 +2987,38 @@ async function tcDl(id,f){const o=S.sales.find(x=>x.id===id)||S.inv?.doc;if(!o)r
 const billWords=v=>{v=r2(Math.abs(v));const s=Math.floor(v),t=Math.round((v-s)*100);const w=numWords(s);return w.charAt(0).toUpperCase()+w.slice(1)+' сом '+String(t).padStart(2,'0')+' тыйын'};
 const MONG=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
 const dLong=k=>{const [y,m,d]=k.split('-').map(Number);return `${d} ${MONG[m-1]} ${y} г.`};
-function billLines(){const v=S.inv;return v.items.filter(l=>invQty(l)>0).map((l,i)=>{const q=invQty(l),s=invSum(l);return{n:i+1,name:pname(l.p)+((l.sn||[]).length?` (S/N: ${l.sn.join(', ')})`:''),q,u:unit(l.p),price:q?r2(s/q):0,sum:s}})}
-function billData(){const v=S.inv,b=v.bill,s=reqOf(v.wh);const rows=billLines();const total=r2(rows.reduce((a,r)=>a+r.sum,0));
+const billIsCalc=()=>S.billSrc==='calc';
+const billWh=()=>{if(billIsCalc()){const c=calcState();return c.kpWh&&S.W[c.kpWh]?c.kpWh:S.curWh}return S.inv.wh};
+const billCur=()=>billIsCalc()?calcState().bill:S.inv.bill;
+function calcBillLines(b){const c=calcState();const T=calcTot();const n=Math.max(1,Math.round(num(b?.n))||1);const L=c.lines.filter(l=>l.pick);
+  if(b?.mode==='parts'){const P=calcItemPrices();const rows=P.R.map(r=>({name:(r.l.label?r.l.label+': ':'')+r.l.pick.n,q:r.q*n,u:'шт',price:r.u,sum:r2(r.sum*n)}));if(P.work>0)rows.push({name:'Сборка и настройка компьютера',q:n,u:'усл.',price:P.work,sum:r2(P.work*n)});return rows.map((r,i)=>({n:i+1,...r}))}
+  const comp=L.map(l=>{const q=Math.max(1,num(l.q)||1);return (q>1?q+'× ':'')+l.pick.n}).join('; ');
+  return[{n:1,name:`Системный блок${c.title?' «'+c.title.trim()+'»':''}${comp?' в составе: '+comp:''}`,q:n,u:'шт',price:T.price,sum:r2(T.price*n)}]}
+function billLines(){if(billIsCalc())return calcBillLines(calcState().bill);const v=S.inv;return v.items.filter(l=>invQty(l)>0).map((l,i)=>{const q=invQty(l),s=invSum(l);return{n:i+1,name:pname(l.p)+((l.sn||[]).length?` (S/N: ${l.sn.join(', ')})`:''),q,u:unit(l.p),price:q?r2(s/q):0,sum:s}})}
+function billData(){const b=billCur(),s=reqOf(billWh());const rows=billLines();const total=r2(rows.reduce((a,r)=>a+r.sum,0));
   const fixL=t=>String(t||'').replace(/[ \t]*,?[ \t]*(?=ИНН)/g,'\n').replace(/^\n+/,'').replace(/\n{2,}/g,'\n');const fixR=t=>String(t||'').replace(/[ \t]*,?[ \t]+(?=(ОАО|ЗАО|ОсОО|ПАО|АО|ЗАО)[\s«"])/g,'\n').replace(/^\n+/,'').replace(/\n{2,}/g,'\n');
   const orgL=fixL([s.legalName||s.shopName||'Магазин',s.inn?'ИНН '+s.inn:''].filter(Boolean).join(' '));const BL=s.banks;const bk=BL[b.bankIdx||0]||BL[0]||{};const orgR=[bk.acct?'р/счет '+bk.acct:'',[bk.bank,bk.bik?'БИК '+bk.bik:''].filter(Boolean).join(' ')].filter(Boolean).join('\n');
   return{title:`Счет на оплату № ${b.no} от ${dLong(b.date)}`,orgL,orgR:fixR(orgR),buyerL:fixL(b.buyer||'—'),buyerR:fixR(acctFix(b.buyerBank||'')),rows,total,words:billWords(total),sign:s.signName||'',acc:s.accName||s.signName||''}}
-function billForm(){const v=S.inv;if(!v.items.length){toast('Сначала добавьте товары');return}
-  const c=v.cust?S.C[v.cust]:null;const nextNo=v.bill?.no||String(num(S.set.billNo)+1||1);
-  const buyer=v.bill?.buyer||(c?[c.name,c.inn?'ИНН: '+c.inn:''].filter(Boolean).join('\n'):'');
+function billForm(src){S.billSrc=src||'inv';const isC=billIsCalc();const cs=isC?calcState():null;
+  if(isC){if(!cs.lines.some(l=>l.pick)){toast('Сначала выберите комплектующие');return}if(!(calcTot().price>0)){toast('Нет цены клиенту — укажите цены комплектующих');return}}
+  const v=isC?{bill:cs.bill,wh:billWh(),items:[]}:S.inv;if(!isC&&!v.items.length){toast('Сначала добавьте товары');return}
+  const c=!isC&&v.cust?S.C[v.cust]:null;const nextNo=v.bill?.no||String(num(S.set.billNo)+1||1);
+  const buyer=v.bill?.buyer||(isC?(cs.client||'').trim():'')||(c?[c.name,c.inn?'ИНН: '+c.inn:''].filter(Boolean).join('\n'):'');
   const buyerBank=v.bill?.buyerBank??(c?[c.acct?'р/счет '+c.acct:'',[c.bank,c.bik?'БИК '+c.bik:''].filter(Boolean).join(' ')].filter(Boolean).join('\n'):'');
-  openModal(`<h2>Счёт на оплату</h2><p class="muted small">В счёт попадут все товары, которые сейчас в накладной: ${v.items.length} поз. на ${money(v.items.reduce((a,l)=>a+invSum(l),0))}.</p>
+  openModal(`<h2>Счёт на оплату</h2>${isC?`<p class="muted small">Счёт по текущему расчёту: цена клиенту ${money(calcTot().price)} за компьютер. Товара может не быть на складе — в остатках ничего не меняется.</p>
+  <div class="row" style="flex:none;align-items:flex-end"><label class="field" style="flex:1 1 260px"><span>Как показать в счёте</span><select id="bf-mode"><option value="one"${(v.bill?.mode||(cs.kpp?'parts':'one'))==='one'?' selected':''}>Одной строкой — системный блок с составом</option><option value="parts"${(v.bill?.mode||(cs.kpp?'parts':'one'))==='parts'?' selected':''}>По комплектующим (цены с наценкой)</option></select></label><label class="field" style="flex:0 1 160px"><span>Сколько компьютеров</span><input id="bf-n" inputmode="numeric" value="${esc(v.bill?.n||'1')}"></label></div>`
+  :`<p class="muted small">В счёт попадут все товары, которые сейчас в накладной: ${v.items.length} поз. на ${money(v.items.reduce((a,l)=>a+invSum(l),0))}.</p>`}
   <div class="row" style="flex:none"><label class="field" style="flex:0 1 140px"><span>Номер счёта</span><input id="bf-no" value="${esc(nextNo)}"></label><label class="field"><span>Дата</span><input type="date" id="bf-date" value="${esc(v.bill?.date||dayKey(now()))}"></label></div>
   <div class="row" style="flex:none;align-items:flex-start"><label class="field"><span>Покупатель: название и ИНН</span><textarea class="plain" id="bf-buyer" rows="3" placeholder="ОсОО «Название»   ИНН: …">${esc(buyer)}</textarea></label><label class="field"><span>Банковские реквизиты покупателя</span><textarea class="plain" id="bf-bank" rows="3" placeholder="1030120008697801&#10;ОАО «Банк» БИК 103001">${esc(buyerBank)}</textarea></label></div>
-  ${reqOf(v.wh).banks.length>1?`<label class="field" style="flex:none"><span>Наш банковский счёт в счёте</span><select id="bf-bk">${reqOf(v.wh).banks.map((x,i)=>`<option value="${i}"${i===(v.bill?.bankIdx||0)?' selected':''}>${esc([x.bank,x.acct?'р/с '+x.acct:''].filter(Boolean).join(' · ')||'Банк '+(i+1))}</option>`).join('')}</select></label>`:''}
-  ${reqOf(v.wh).inn&&reqOf(v.wh).banks.length?'':'<div class="banner" style="margin:0">Ваши ИНН или банковские реквизиты не заполнены. Их можно указать в «Настройки» → «Реквизиты магазина».</div>'}
+  ${reqOf(billWh()).banks.length>1?`<label class="field" style="flex:none"><span>Наш банковский счёт в счёте</span><select id="bf-bk">${reqOf(billWh()).banks.map((x,i)=>`<option value="${i}"${i===(v.bill?.bankIdx||0)?' selected':''}>${esc([x.bank,x.acct?'р/с '+x.acct:''].filter(Boolean).join(' · ')||'Банк '+(i+1))}</option>`).join('')}</select></label>`:''}
+  ${reqOf(billWh()).inn&&reqOf(billWh()).banks.length?'':'<div class="banner" style="margin:0">Ваши ИНН или банковские реквизиты не заполнены. Их можно указать в «Настройки» → «Реквизиты магазина».</div>'}
   <div class="err" id="bf-err"></div>
   <div class="row end"><button class="btn ghost" data-act="modal-close">Закрыть</button><button class="btn" data-act="bill-dl" data-f="pdf">Скачать PDF</button><button class="btn" data-act="bill-dl" data-f="xlsx">Скачать Excel</button></div>`)}
-async function billDl(f){const v=S.inv;const no=$('#bf-no').value.trim();if(!no){$('#bf-err').textContent='Укажите номер';return}
-  v.bill={no,date:$('#bf-date').value||dayKey(now()),buyer:$('#bf-buyer').value.trim(),buyerBank:$('#bf-bank').value.trim(),bankIdx:+($('#bf-bk')?.value||0)};
+async function billDl(f){const isC=billIsCalc();const v=isC?calcState():S.inv;const no=$('#bf-no').value.trim();if(!no){$('#bf-err').textContent='Укажите номер';return}
+  if(isC&&!(num($('#bf-n').value)>=1)){$('#bf-err').textContent='Укажите количество компьютеров';return}
+  v.bill={no,date:$('#bf-date').value||dayKey(now()),buyer:$('#bf-buyer').value.trim(),buyerBank:$('#bf-bank').value.trim(),bankIdx:+($('#bf-bk')?.value||0),...(isC?{mode:$('#bf-mode').value,n:String(Math.round(num($('#bf-n').value))||1)}:{})};if(isC)calcSave();
   if(!S.prev&&/^\d+$/.test(no)&&+no>num(S.set.billNo)&&(S.isOwner||S.role==='admin'))S.db.doc('settings/main').set({...S.set,billNo:+no}).catch(()=>{});
-  if(!S.prev&&v.id&&canEditSale())S.db.collection('sales').doc(v.id).update({bill:v.bill}).catch(()=>{});
+  if(!isC&&!S.prev&&v.id&&canEditSale())S.db.collection('sales').doc(v.id).update({bill:v.bill}).catch(()=>{});
   try{const d=billData();const nm=`Счёт на оплату № ${no} от ${ds(v.bill.date+'T12:00:00')}`.replace(/[\\/:*?"<>|]/g,' ');if(f==='pdf')await saveFile(nm+'.pdf',billPdf(d));else await saveFile(nm+'.xlsx',billXlsx(d))}catch(e){console.error(e);toast('Не удалось подготовить файл')}}
 function billPages(d){const K=200/150,PW=1240,PH=1754,M=80,CW=PW-2*M,F='Arial, "Helvetica Neue", Helvetica, sans-serif';const pages=[];let c,x,y;
   const font=(sz,b)=>{x.font=`${b?'bold ':''}${sz}px ${F}`};
@@ -3167,7 +3179,7 @@ function calcTot(){const c=calcState();const comp=r2(c.lines.reduce((a,l)=>a+(l.
   let price=comp*(1+mk/100)+work;const rr=num(c.round)||1;const rnd=v=>rr>1?Math.ceil(v/rr)*rr:r2(v);price=rnd(price);const bank=num(c.bank);const bprice=bank>0&&price>0?rnd(price*(1+bank/100)):0;return{comp,mk,work,price,profit:r2(price-comp),bank,bprice}}
 function vCalc(){calcLoad();const c=calcState();const T=calcTot();const lists=S.pll||[];const loading=lists.some(l=>!S.plr[l.id]?.rows);const nRows=Object.values(S.plr||{}).reduce((a,x)=>a+(x.rows?.length||0),0);
   return `<div class="stack">
-  <section class="pane"><div class="pane-h"><h2>Расчёт ПК по прайсам поставщиков</h2><div class="row" style="gap:8px"><button class="btn ghost" data-act="calc-reset">Очистить расчёт</button><button class="btn ghost" data-act="kp-text" title="Текст для директа Instagram, WhatsApp, Telegram">Текстом</button><button class="btn ghost" data-act="kp-img" title="Картинка КП — можно отправить в директ Instagram">Картинкой</button><button class="btn" data-act="calc-dl" data-f="pdf">КП для клиента (PDF)</button><button class="btn ghost" data-act="calc-dl" data-f="xlsx">Excel</button></div></div>
+  <section class="pane"><div class="pane-h"><h2>Расчёт ПК по прайсам поставщиков</h2><div class="row" style="gap:8px"><button class="btn ghost" data-act="calc-reset">Очистить расчёт</button><button class="btn ghost" data-act="kp-text" title="Текст для директа Instagram, WhatsApp, Telegram">Текстом</button><button class="btn ghost" data-act="kp-img" title="Картинка КП — можно отправить в директ Instagram">Картинкой</button><button class="btn" data-act="calc-dl" data-f="pdf">КП для клиента (PDF)</button><button class="btn ghost" data-act="calc-dl" data-f="xlsx">Excel</button><button class="btn ghost" data-act="bill-open" data-src="calc" title="Счёт на оплату для организации по этому расчёту">Счёт на оплату</button></div></div>
    <p class="muted small" style="margin-bottom:10px">Черновой расчёт: ничего не создаётся в товарах, остатках и документах. В строке комплектующего начните вводить модель, например <b>12400F</b> или <b>b760</b> — найдутся позиции из всех загруженных прайсов${c.own?' и из нашего склада':''}, отсортированные по цене. Расчёт сохраняется на этом компьютере.</p>
    ${S.pllErr?`<div class="banner" style="margin:0 0 10px">Нет доступа к прайсам поставщиков (${esc(S.pllErr)}). Владельцу нужно обновить правила доступа Firebase.</div>`:''}
    <div class="row" style="margin-bottom:10px;align-items:flex-end"><label class="field" style="flex:1 1 320px"><span>Название сборки (для КП)</span><input data-in="calcf" data-f="title" value="${esc(c.title||'')}" placeholder="Например: Игровой ПК i5-12400F / RTX 4060"></label>${saleWhs().length>1?`<label class="field" style="flex:0 1 240px"><span>КП от имени точки</span><select data-ch="calckpwh">${saleWhs().map(w=>`<option value="${esc(w.id)}"${w.id===((c.kpWh&&S.W[c.kpWh])?c.kpWh:S.curWh)?' selected':''}>${esc(reqOf(w.id).shopName||w.name)}</option>`).join('')}</select></label>`:''}</div>
@@ -3849,7 +3861,7 @@ const ACT={
   'calc-add':()=>{calcState().lines.push({label:'Комплектующее',q:1,pick:null});calcSave();render()},'calc-rm':t=>{const i=+t.dataset.i;const l=calcState().lines[i];if(l&&l.fix!=null){l.pick=null;l.q=1;if(S.calcQ)S.calcQ[i]=''}else calcState().lines.splice(i,1);calcSave();render()},
   'calc-unpick':t=>{calcState().lines[+t.dataset.i].pick=null;calcSave();render();setTimeout(()=>$('#calcq'+t.dataset.i)?.focus(),0)},
   'calc-pick':t=>{const i=+t.dataset.i,r=S.calcHits?.[i]?.[+t.dataset.k];if(!r)return;calcState().lines[i].pick={n:r.n,p:r.p,supp:r.supp,cur:r.cur,op:r.op,src:r.src,pid:r.pid||null};(S.calcQ??={})[i]='';calcSave();render()},
-  'calc-reset':()=>{const c=calcState();c.lines=calcDefLines();c.fx2=1;c.title='';c.work='';c.bank='';S.calcQ={};calcSave();render()},
+  'calc-reset':()=>{const c=calcState();c.lines=calcDefLines();c.fx2=1;c.title='';c.work='';c.bank='';c.client='';delete c.bill;S.calcQ={};calcSave();render()},
   'calc-dl':async t=>{if(!calcState().lines.some(l=>l.pick)){toast('Сначала выберите комплектующие');return}const d=calcSpec();const nm='КП '+(calcState().title||'компьютер')+' '+dayKey(now());try{if(t.dataset.f==='pdf')await saveFile(nm+'.pdf',repPdf(d));else await saveFile(nm+'.xlsx',repXlsx(d))}catch(e){toast('Не удалось сформировать файл')}},
   'calc-ldel':t=>calcDel(t.dataset.id),'kp-text':()=>kpTextOpen(),'kp-copy':()=>kpCopy(),'kp-wa':()=>kpWa(),'kp-img':()=>kpImg(),'oi-open':t=>oiOpen(t.dataset.id),'oi-save':()=>oiSave(),'oi-rm':t=>{oiKeep();S.oi.imgs.splice(+t.dataset.i,1);oiRender()},'oi-first':t=>{oiKeep();const i=+t.dataset.i;const [x]=S.oi.imgs.splice(i,1);S.oi.imgs.unshift(x);oiRender()},
   'opt-pub':()=>optPublish(false),'optvis':()=>{S.optVisOpen=true;optVisRender();optVisLoad(true)},'opt-save':()=>optSaveCfg(),'opt-off':()=>optOff(),'opt-copy':()=>optCopy(),'opt-gen':()=>{const e=$('#optPass');if(e)e.value=optGenPass()},
@@ -3952,7 +3964,7 @@ useadv:()=>{const c=calcCart();const d=debtOf(S.custSel);S.debtOn=true;S.paidNow
 'inv-save':()=>saveInv(),
 'inv-dl':t=>invDl(t.dataset.f),
 'tc-dl':t=>tcDl(t.dataset.id,t.dataset.f),
-'bill-open':()=>billForm(),
+'bill-open':t=>billForm(t.dataset.src),
 'bill-dl':t=>billDl(t.dataset.f),
 'inv-rm':t=>{S.inv.items.splice(+t.dataset.i,1);render()},
 'inv-add':t=>{const p=S.P[t.dataset.id];const v=S.inv;if(!p||!v)return;if(invAvail(p.id)<=0){toast('Этого товара нет на выбранном складе');return}
