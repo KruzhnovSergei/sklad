@@ -264,7 +264,7 @@ label.sn input{width:auto}
     <div class="side-foot">
       <label class="field" for="curWh"><span>Склад по умолчанию</span><select id="curWh" data-ch="curwh"></select></label>
       <span class="who" id="who"></span>
-      <span class="muted" style="font-size:11px">Версия от 09.12.2026 15:06</span>
+      <span class="muted" style="font-size:11px">Версия от 09.12.2026 15:07</span>
     </div>
   </aside>
   <div class="main">
@@ -2759,11 +2759,11 @@ function repPages(d){const K=200/150,PW=1240,PH=1754,M=70,CW=PW-2*M,F='Arial, "H
   const hdr=()=>{font(15,true);const hs=d.cols.map((t,i)=>wrap(t[0],cw[i]-2*P));const h=Math.max(...hs.map(a=>a.length))*21+2*P;x.fillStyle='#e8e8e8';x.fillRect(M,y,CW,h);x.strokeStyle='#888';x.lineWidth=1;
     let cx=M;hs.forEach((a,i)=>{x.strokeRect(cx,y,cw[i],h);x.fillStyle='#222';a.forEach((l,k)=>{if(d.cols[i][2]){x.textAlign='right';x.fillText(l,cx+cw[i]-P,y+P+k*21);x.textAlign='left'}else x.fillText(l,cx+P,y+P+k*21)});cx+=cw[i]});y+=h};
   hdr();
-  for(const r of d.rows){font(fs,!!r.bold);const cells=r.cells.map((v,i)=>wrap(fmt(v,i),cw[i]-2*P));const ex=r.note?(font(14,false),wrap(r.note,cw[1]-2*P)):[];font(fs,!!r.bold);
-    const h=Math.max(...cells.map(a=>a.length),1)*LH+ex.length*20+2*P;if(y+h>PH-M){page();hdr()}
+  for(const r of d.rows){font(fs,!!r.bold);const cells=r.cells.map((v,i)=>wrap(fmt(v,i),cw[i]-2*P));const nf=r.noteBig?16.5:14,nl=r.noteBig?23:20;const ex=r.note?(font(nf,false),wrap(r.note,cw[1]-2*P)):[];font(fs,!!r.bold);
+    const h=Math.max(...cells.map(a=>a.length),1)*LH+ex.length*nl+2*P;if(y+h>PH-M){page();hdr()}
     if(r.bold){x.fillStyle='#f1f1f1';x.fillRect(M,y,CW,h)}x.strokeStyle='#888';x.lineWidth=1;let cx=M;
     cells.forEach((a,i)=>{x.strokeRect(cx,y,cw[i],h);font(fs,!!r.bold);x.fillStyle='#111';a.forEach((l,k)=>{if(d.cols[i][2]){x.textAlign='right';x.fillText(l,cx+cw[i]-P,y+P+k*LH);x.textAlign='left'}else x.fillText(l,cx+P,y+P+k*LH)});
-      if(i===1&&ex.length){font(14,false);x.fillStyle='#555';ex.forEach((l,k)=>x.fillText(l,cx+P,y+P+a.length*LH+k*20))}cx+=cw[i]});y+=h}
+      if(i===1&&ex.length){ex.forEach((l,k)=>{const head=r.noteBig&&(/^В составе:/.test(l));font(nf,head);x.fillStyle=r.noteBig?'#111':'#555';x.fillText(l,cx+P,y+P+a.length*LH+k*nl+(r.noteBig?2:0))})}cx+=cw[i]});y+=h}
   y+=24;for(const s of d.after||[])text(s[0],s[1]?20:18,!!s[1],'#111','left',s[1]?28:25);
   if(d.signs){y+=60;if(y+60>PH-M){page();y+=30}const half=(CW-60)/2;x.strokeStyle='#111';x.beginPath();x.moveTo(M,y);x.lineTo(M+half,y);x.moveTo(M+half+60,y);x.lineTo(PW-M,y);x.stroke();
     font(16,false);x.fillStyle='#333';x.fillText(d.signs[0],M,y+8);x.fillText(d.signs[1],M+half+60,y+8)}
@@ -2909,11 +2909,11 @@ async function saveInv(){const v=S.inv,err=$('#invErr');err.textContent='';
   if(!ok)return;if(v.fromOrd&&!v.id){const oid=v.fromOrd;S.db.collection('optorders').doc(oid).update({st:'done',inv:ref.id,doneAt:now()}).catch(()=>{});const x=(S.optOrd||[]).find(y=>y.id===oid);if(x){x.st='done';x.inv=ref.id}}
   derive();const o=S.sales.find(x=>x.id===ref.id);S.inv=o?invFromDoc(o):null;render()}
 function invPartsNote(o,it){const ps=itemParts(o,it);if(!ps||!ps.length)return '';return 'В составе:\n'+ps.map(x=>'• '+pname(x.p)+(num(x.q)>1?' × '+q3(x.q):'')+((x.sn||[]).length?' (S/N: '+x.sn.join(', ')+')':'')).join('\n')}
-function invDocSpec(o){const s=reqOf(o.wh);const rows=(o.items||[]).map((it,i)=>({cells:[i+1,pname(it.p),num(it.q),unit(it.p),num(it.price),num(it.disc)?NF.format(num(it.disc))+'%':'',num(it.sum)],note:[(it.sn||[]).length?'S/N: '+it.sn.join(', '):'',invPartsNote(o,it)].filter(Boolean).join('\n')}));
+function invDocSpec(o){const s=reqOf(o.wh);const rows=(o.items||[]).map((it,i)=>({cells:[i+1,pname(it.p),num(it.q),unit(it.p),num(it.price),num(it.disc)?NF.format(num(it.disc))+'%':'',num(it.sum)],note:[(it.sn||[]).length?'S/N: '+it.sn.join(', '):'',invPartsNote(o,it)].filter(Boolean).join('\n'),noteBig:!!(itemParts(o,it)||[]).length}));
   const tq=(o.items||[]).reduce((a,i)=>a+num(i.q),0);rows.push({bold:true,cells:['','Итого',tq,'','','',num(o.total)]});const paid=num(o.paid??o.total);
   return{title:`РАСХОДНАЯ НАКЛАДНАЯ № ${docNo(o)}`,sheet:'Накладная',shop:[s.shopName||'Магазин',[s.legalName,s.inn?'ИНН '+s.inn:''].filter(Boolean).join(', '),s.shopAddr||'',s.shopPhone?'Тел.: '+s.shopPhone:''].filter(Boolean),
    sub:[`от ${ds(o.at)}`,`Покупатель: ${o.cust?cname(o.cust):'—'} · Склад: ${wname(o.wh)}`],
-   cols:[['№',.05,'q'],['Наименование',.43],['Кол-во',.09,'q'],['Ед.',.06],['Цена',.13,'m'],['Скидка',.09],['Сумма',.15,'m']],rows,
+   cols:[['№',.05,'q'],['Наименование',.5],['Кол-во',.08,'q'],['Ед.',.05],['Цена',.11,'m'],['Скидка',.07],['Сумма',.14,'m']],rows,
    after:[[`Итого к оплате: ${money(o.total)}`,true],[`Оплачено: ${money(paid)} (${PAYL[o.pay]||''})`,false],...((S.saleAdv?.[o.id]||0)>0.004?[[`Из предоплаты клиента: ${money(S.saleAdv[o.id])}`,false]]:[]),...(o.total-paid-(S.saleAdv?.[o.id]||0)>0.004?[[`В долг: ${money(o.total-paid-(S.saleAdv?.[o.id]||0))}`,true]]:[]),...(o.party?[[`Комментарий: ${o.party}`,false]]:[])],signs:['Отпустил','Получил']}}
 async function invDl(f,id){const o=(id&&S.sales.find(x=>x.id===id))||S.inv?.doc;if(!o)return;try{const d=invDocSpec(o);const nm=`Расходная накладная ${docNo(o)}`;if(f==='pdf')await saveFile(nm+'.pdf',repPdf(d));else await saveFile(nm+'.xlsx',repXlsx(d))}catch(e){console.error(e);toast('Не удалось подготовить файл')}}
 
