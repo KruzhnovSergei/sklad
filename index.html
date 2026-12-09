@@ -264,7 +264,7 @@ label.sn input{width:auto}
     <div class="side-foot">
       <label class="field" for="curWh"><span>Склад по умолчанию</span><select id="curWh" data-ch="curwh"></select></label>
       <span class="who" id="who"></span>
-      <span class="muted" style="font-size:11px">Версия от 09.12.2026 13:23</span>
+      <span class="muted" style="font-size:11px">Версия от 09.12.2026 13:43</span>
     </div>
   </aside>
   <div class="main">
@@ -2995,7 +2995,7 @@ const sordList=()=>can('sell')?(S.siteOrd||[]):[];
 function vSiteOrd(){const L=sordList();const f=S.sordF||'act';const cnt=k=>L.filter(o=>k==='act'?o.st==='new'||o.st==='work':k==='all'||o.st===k).length;
   if(can('calc'))calcLoad();
   const show=L.filter(o=>f==='all'||(f==='act'?o.st==='new'||o.st==='work':o.st===f)).slice(0,200);
-  return `<section class="pane"><div class="pane-h"><h2>Заказы с сайта</h2><div class="seg" role="group">${[['act','Активные'],['done','Выполненные'],['cancel','Отменённые'],['all','Все']].map(([k,v])=>`<button data-act="sord-f" data-v="${k}" aria-pressed="${f===k}">${v} <span class="muted">${cnt(k)}</span></button>`).join('')}</div></div>
+  return `<section class="pane"><div class="pane-h"><h2>Заказы с сайта</h2><div class="row" style="gap:8px">${sordSupOk()&&L.some(o=>o.st==='new'||o.st==='work')?'<button class="btn" data-act="sord-sup">Что заказать у поставщиков</button>':''}<div class="seg" role="group">${[['act','Активные'],['done','Выполненные'],['cancel','Отменённые'],['all','Все']].map(([k,v])=>`<button data-act="sord-f" data-v="${k}" aria-pressed="${f===k}">${v} <span class="muted">${cnt(k)}</span></button>`).join('')}</div></div></div>
    <p class="muted small" style="margin:0 0 10px">Сюда попадает каждый заказ из корзины на сайте bestcomp.kg (кнопка «Оформить заказ в WhatsApp»): покупатель, телефон и товары. Номер заказа покупатель видит в своём сообщении в WhatsApp. Возьмите заказ в работу, а когда покупатель придёт — нажмите «В кассу»: товары с наших складов встанут в чек, после проведения заказ отметится выполненным.</p>
    <div class="tbl"><table><thead><tr><th>Заказ</th><th>Дата</th><th>Покупатель</th><th class="num">Позиций</th><th class="num">Сумма</th><th>Статус</th></tr></thead><tbody>${show.map(o=>{const op=S.sordOpen===o.id;const st=SORD_ST[o.st]||SORD_ST.new;
     return `<tr class="jrow" tabindex="0" data-act="sord-open" data-id="${esc(o.id)}" aria-expanded="${op}"><td class="mono">${sordNo(o)}</td><td>${dt(o.at)}</td><td><b>${esc(o.name||'—')}</b><span class="psku">${esc(o.phone||'')}</span></td><td class="num">${(o.items||[]).length}</td><td class="num">${money(o.total)}</td><td><span class="chip ${st[0]}">${st[1]}</span>${o.byName&&o.st!=='new'?`<span class="psku">${esc(o.byName)}</span>`:''}</td></tr>
@@ -3007,7 +3007,7 @@ function sordDet(o){const W=saleWhs();const sc=can('cost');const no=sordNo(o);co
     return `<tr><td>${esc(it.n)}${!p&&it.st?' <span class="psku">на сайте был «в наличии», в программе не найден</span>':''}</td><td class="num">${q3(it.q)}</td><td class="num">${NF.format(num(it.p))}</td><td class="num">${NF.format(r2(num(it.p)*num(it.q)))}</td><td>${av}</td></tr>`}).join('');
   const msg=encodeURIComponent(`Здравствуйте${o.name?', '+o.name:''}! Это Bestcomp, по вашему заказу ${no} с сайта bestcomp.kg на ${money(o.total)}.`);
   const b=(act,txt,cls)=>`<button class="btn ${cls??'ghost'}" data-act="${act}" data-id="${esc(o.id)}">${txt}</button>`;
-  return `<div class="row" style="gap:6px 20px;margin:0 0 8px;flex-wrap:wrap">${o.phone?`<span><b>Телефон:</b> <a href="tel:+${esc(wa)}">${esc(o.phone)}</a></span>`:''}${o.byName?`<span><b>Взял в работу:</b> ${esc(o.byName)}${o.workAt?' · '+dt(o.workAt):''}</span>`:''}${o.doneAt?`<span><b>${o.st==='cancel'?'Отменён':'Выполнен'}:</b> ${dt(o.doneAt)}</span>`:''}</div>
+  return `<div class="row" style="gap:6px 20px;margin:0 0 8px;flex-wrap:wrap">${o.phone?`<span><b>Телефон:</b> <a href="tel:+${esc(wa)}">${esc(o.phone)}</a></span>`:''}${o.byName&&o.st!=='new'?`<span><b>Взял в работу:</b> ${esc(o.byName)}${o.workAt?' · '+dt(o.workAt):''}</span>`:''}${o.doneAt?`<span><b>${o.st==='cancel'?'Отменён':'Выполнен'}:</b> ${dt(o.doneAt)}</span>`:''}</div>
    ${o.comment?`<p style="margin:0 0 8px"><b>Комментарий покупателя:</b> ${esc(o.comment)}</p>`:''}
    <div class="tbl"><table><thead><tr><th>Товар</th><th class="num">Кол-во</th><th class="num">Цена</th><th class="num">Сумма</th><th>Наличие</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td><b>Итого</b></td><td></td><td></td><td class="num"><b>${NF.format(num(o.total))}</b></td><td></td></tr></tfoot></table></div>
    <label class="field" style="margin-top:8px"><span>Заметка сотрудников (покупатель её не видит)</span><input data-ch="sord-note" data-id="${esc(o.id)}" value="${esc(o.note||'')}" placeholder="Например: заказали у поставщика, будет в 15:00; клиент придёт после обеда"></label>
@@ -3034,6 +3034,32 @@ function sordCart(id){const o=(S.siteOrd||[]).find(x=>x.id===id);if(!o)return;if
   if(o.st==='new')sordSet(id,'work');
   S.tab='sale';render();window.scrollTo(0,0);
   toast((miss.length?'Нет в программе (под заказ): '+miss.join(', ')+'. ':'')+(none.length?'Нет на складах: '+none.join(', ')+'. ':'')+(c?'Покупатель найден по телефону: '+c.name:'Выберите покупателя')+(S.cart.some(l=>S.P[l.p]?.serial&&!(l.sn||[]).length)?', выберите серийные номера':''))}
+/* что заказать у поставщиков по активным заказам с сайта — только владельцу и тем, кому видна себестоимость */
+const sordSupOk=()=>S.isOwner||can('cost');
+function sordPlAll(n){const k=sordK(n);const out=[];for(const l of (S.pll||[])){const rows=S.plr?.[l.id]?.rows;const rate=calcRate(l);if(!rows||!(rate>0))continue;let best=null;
+  for(const r of rows)if(r.nl.replace(/\s+/g,' ').trim()===k&&(!best||num(r.p)<num(best.p)))best=r;if(best)out.push({id:l.id,l:l.supp||l.name||'прайс',p:num(best.p)*rate,op:num(best.p),cur:l.cur||'KGS'})}return out.sort((a,b)=>a.p-b.p)}
+function sordSupData(){const act=sordList().filter(o=>o.st==='new'||o.st==='work');S.sordSel??=Object.fromEntries(act.map(o=>[o.id,true]));const W=saleWhs();
+  const agg=new Map();for(const o of act){if(S.sordSel[o.id]===false)continue;for(const it of o.items||[]){const k=sordK(it.n);const a=agg.get(k)||{n:it.n,q:0,ord:[]};a.q+=num(it.q)||1;if(!a.ord.includes(sordNo(o)))a.ord.push(sordNo(o));agg.set(k,a)}}
+  const stock=[],need=[],none=[];
+  for(const [k,a] of agg){const p=sordProd(a.n);const have=p?W.reduce((s,w)=>s+Math.max(0,qty(w.id,p.id)),0):0;const per=p?W.map(w=>[w,qty(w.id,p.id)]).filter(x=>x[1]>0):[];
+    if(have>0)stock.push({...a,k,have,per});const rest=r3(a.q-Math.min(a.q,have));if(rest<=0)continue;
+    const pl=sordPlAll(a.n);if(!pl.length){none.push({...a,k,q:rest});continue}const ch=pl.find(x=>x.id===S.sordSup?.[k])||pl[0];need.push({...a,k,q:rest,pl,ch})}
+  const by=new Map();for(const x of need){const g=by.get(x.ch.id)||{l:x.ch.l,rows:[],sum:0};g.rows.push(x);g.sum+=x.q*x.ch.p;by.set(x.ch.id,g)}
+  return{act,stock,none,groups:[...by.entries()].map(([id,g])=>({id,...g})).sort((a,b)=>b.rows.length-a.rows.length)}}
+const sordSupLine=(x,i,pr)=>`${i+1}. ${x.n} — ${q3(x.q)} шт`+(pr?` (${x.ch.cur!=='KGS'?NF.format(x.ch.op)+' '+(CUR[x.ch.cur]||x.ch.cur):money(x.ch.p)})`:'');
+const sordSupText=(g,pr)=>'Здравствуйте! Заказ от Bestcomp:\n'+g.rows.map((x,i)=>sordSupLine(x,i,pr)).join('\n')+'\nПодскажите, всё ли в наличии?';
+function sordSupForm(){if(!sordSupOk())return;calcLoad();const D=sordSupData();const pr=S.sordSupPr!==false;S._sordSupD=D;
+  if((S.pll||[]).some(l=>!S.plr?.[l.id]?.rows))setTimeout(()=>{if(!$('#modal').hidden&&$('#sordSup'))sordSupForm()},1500);
+  openModal(`<div id="sordSup"><h2>Что заказать у поставщиков</h2>
+   <p class="muted small">Собрано по активным заказам с сайта: одинаковые товары из разных заказов сложены, то, что есть на наших складах, вычтено. Остальное разложено по прайсам поставщиков (по умолчанию — где дешевле; поставщика у строки можно сменить). Скопируйте текст для каждого поставщика и отправьте ему.</p>
+   ${D.act.length?`<div class="row" style="flex:none;gap:6px 14px;flex-wrap:wrap;margin-bottom:8px">${D.act.map(o=>`<label class="check"><input type="checkbox" data-ch="sord-sel" data-id="${esc(o.id)}"${S.sordSel[o.id]!==false?' checked':''}> ${sordNo(o)} · ${esc(o.name||o.phone||'')} · ${money(o.total)}</label>`).join('')}</div>`:'<div class="empty">Активных заказов нет.</div>'}
+   <label class="check" style="flex:none;margin-bottom:6px"><input type="checkbox" data-ch="sord-suppr"${pr?' checked':''}> Писать цены поставщика в тексте</label>
+   ${D.groups.map((g,gi)=>`<section class="pane" style="flex:none;margin:8px 0;padding:10px 12px"><div class="pane-h" style="margin:0 0 6px"><h3 style="margin:0">${esc(g.l)} <span class="muted small" style="font-weight:400">· ${g.rows.length} поз. · ≈ ${money(g.sum)}</span></h3><button class="btn" data-act="sord-supcp" data-i="${gi}">Скопировать заказ</button></div>
+     <div class="tbl"><table><thead><tr><th>Товар</th><th class="num">Заказать</th><th>Поставщик и цена</th><th>Для заказов</th></tr></thead><tbody>${g.rows.map(x=>`<tr><td>${esc(x.n)}</td><td class="num"><b>${q3(x.q)}</b></td><td>${x.pl.length>1?`<select data-ch="sord-sup" data-k="${esc(x.k)}" style="max-width:260px">${x.pl.map(c=>`<option value="${esc(c.id)}"${c.id===x.ch.id?' selected':''}>${esc(c.l)} — ${money(c.p)}</option>`).join('')}</select>`:`${money(x.ch.p)}`}</td><td class="small">${x.ord.join(', ')}</td></tr>`).join('')}</tbody></table></div></section>`).join('')}
+   ${D.none.length?`<section class="pane" style="flex:none;margin:8px 0;padding:10px 12px"><h3 style="margin:0 0 6px">Нет в прайсах — найти вручную</h3><div class="tbl"><table><tbody>${D.none.map(x=>`<tr><td>${esc(x.n)}</td><td class="num"><b>${q3(x.q)}</b> шт</td><td class="small">${x.ord.join(', ')}</td></tr>`).join('')}</tbody></table></div></section>`:''}
+   ${D.stock.length?`<details style="margin:8px 0"><summary class="small" style="cursor:pointer">Есть на наших складах — ${D.stock.length} поз. (не заказываем)</summary><div class="tbl"><table><tbody>${D.stock.map(x=>`<tr><td>${esc(x.n)}</td><td class="num">нужно ${q3(x.q)}</td><td class="small">${x.per.map(([w,q])=>esc(reqOf(w.id).shopName||w.name)+': '+q3(q)).join(', ')}</td></tr>`).join('')}</tbody></table></div></details>`:''}
+   <div class="row end" style="gap:8px">${D.groups.length>1?'<button class="btn ghost" data-act="sord-supall">Скопировать всё одним текстом</button>':''}<button class="btn ghost" data-act="modal-close">Закрыть</button></div></div>`);$('#mcard').classList.add('wide')}
+async function sordCopy(t){try{await navigator.clipboard.writeText(t);toast('Скопировано — вставьте в чат поставщику')}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Скопировано')}catch(x){toast('Не удалось скопировать')}a.remove()}}
 /* ---------- счёт на оплату ---------- */
 const billWords=v=>{v=r2(Math.abs(v));const s=Math.floor(v),t=Math.round((v-s)*100);const w=numWords(s);return w.charAt(0).toUpperCase()+w.slice(1)+' сом '+String(t).padStart(2,'0')+' тыйын'};
 const MONG=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
@@ -4022,6 +4048,9 @@ useadv:()=>{const c=calcCart();const d=debtOf(S.custSel);S.debtOn=true;S.paidNow
 'tc-dl':t=>tcDl(t.dataset.id,t.dataset.f),
 'bill-open':t=>billForm(t.dataset.src),
 'sord-f':t=>{S.sordF=t.dataset.v;render()},
+'sord-sup':()=>sordSupForm(),
+'sord-supcp':t=>{const g=S._sordSupD?.groups[+t.dataset.i];if(g)sordCopy(sordSupText(g,S.sordSupPr!==false))},
+'sord-supall':()=>{const D=S._sordSupD;if(!D)return;sordCopy(D.groups.map(g=>'— '+g.l+' —\n'+g.rows.map((x,i)=>sordSupLine(x,i,S.sordSupPr!==false)).join('\n')).join('\n\n'))},
 'sord-open':t=>{if(window.getSelection()?.toString())return;S.sordOpen=S.sordOpen===t.dataset.id?null:t.dataset.id;render()},
 'sord-work':t=>sordSet(t.dataset.id,'work'),'sord-done':t=>sordSet(t.dataset.id,'done'),'sord-renew':t=>sordSet(t.dataset.id,'new'),
 'sord-cancel':t=>{const r=prompt('Причина отмены (необязательно):','');if(r===null)return;sordSet(t.dataset.id,'cancel',r.trim()?{cancelWhy:r.trim().slice(0,200),note:((S.siteOrd||[]).find(x=>x.id===t.dataset.id)?.note?(S.siteOrd.find(x=>x.id===t.dataset.id).note+'; '):'')+'Отмена: '+r.trim().slice(0,200)}:{})},
@@ -4221,7 +4250,7 @@ opdlv:t=>{S.op.dlv=t.value;updOp()},
   retamt:t=>{S.retCtx.amtEdited=true},
   snf:t=>{S.snF=t.value;const c=S.snCtx;const l=snLine();$('#snList').innerHTML=snListHtml(snWh(c),l.p)},
 };
-const CH={'sord-note':t=>{const v=t.value.trim().slice(0,500);S.db.collection('siteorders').doc(t.dataset.id).update({note:v}).then(()=>{const o=(S.siteOrd||[]).find(x=>x.id===t.dataset.id);if(o)o.note=v;toast('Заметка сохранена')}).catch(()=>toast('Не удалось сохранить заметку'))},
+const CH={'sord-sel':t=>{S.sordSel[t.dataset.id]=t.checked;sordSupForm()},'sord-sup':t=>{(S.sordSup??={})[t.dataset.k]=t.value;sordSupForm()},'sord-suppr':t=>{S.sordSupPr=t.checked},'sord-note':t=>{const v=t.value.trim().slice(0,500);S.db.collection('siteorders').doc(t.dataset.id).update({note:v}).then(()=>{const o=(S.siteOrd||[]).find(x=>x.id===t.dataset.id);if(o)o.note=v;toast('Заметка сохранена')}).catch(()=>toast('Не удалось сохранить заметку'))},
   'calc-file':t=>calcFile(t),'pcw-file':t=>pcWebFiles(t),calcown:t=>{calcState().own=t.checked;calcSave();render()},calckpp:t=>{calcState().kpp=t.checked;calcSave()},calckpwh:t=>{calcState().kpWh=t.value;calcSave()},calcownwh:t=>{const c=calcState();const A=calcAllowWh().map(w=>w.id);let cur=calcWhs().map(w=>w.id);cur=t.checked?[...new Set([...cur,t.value])]:cur.filter(x=>x!==t.value);if(!cur.length){t.checked=true;toast('Оставьте хотя бы один склад');return}c.ownWh=cur.length===A.length?[]:cur;calcSave();S.calcQ&&Object.keys(S.calcQ).forEach(i=>{const e=$('#calcr'+i);if(e&&typeof calcResHtml==='function')e.innerHTML=calcResHtml(+i)})},calcround:t=>{calcState().round=t.value;calcUpd()},
   'cu-cur':t=>{S.cup.supp=$('#cuSupp').value;S.cup.rate=$('#cuRate')?.value||S.cup.rate;S.cup.cur=t.value;calcUpRender()},'cu-n':t=>{S.cup.supp=$('#cuSupp').value;S.cup.rate=$('#cuRate')?.value||S.cup.rate;S.cup.C.n=+t.value;calcUpRender()},'cu-p':t=>{S.cup.supp=$('#cuSupp').value;S.cup.rate=$('#cuRate')?.value||S.cup.rate;S.cup.C.p=+t.value;calcUpRender()},
   saleg:t=>{S.saleG=t.value;$('#saleGrid').innerHTML=saleTiles()},
