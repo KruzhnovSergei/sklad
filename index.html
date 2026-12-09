@@ -264,7 +264,7 @@ label.sn input{width:auto}
     <div class="side-foot">
       <label class="field" for="curWh"><span>Склад по умолчанию</span><select id="curWh" data-ch="curwh"></select></label>
       <span class="who" id="who"></span>
-      <span class="muted" style="font-size:11px">Версия от 09.12.2026 13:43</span>
+      <span class="muted" style="font-size:11px">Версия от 09.12.2026 14:00</span>
     </div>
   </aside>
   <div class="main">
@@ -632,7 +632,7 @@ const ICO={siteord:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 3 
 const NAVG=[['Продажи',['sale','invoices','siteord','calc','customers','warranty','mycomm']],['Склад',['stock','ops','office','buy','asm','catalog','price']],['Финансы',['money','expenses','reports']],['Учёт',['journal','settings']]];
 function navHtml(tabs){const m=new Map(tabs.map(t=>[t[0],t[1]]));return NAVG.map(([g,ks])=>{const its=ks.filter(k=>m.has(k));const gc={'Продажи':'g-sale','Склад':'g-stock','Финансы':'g-fin','Учёт':'g-acc'}[g]||'';return its.length?`<div class="nav-sec ${gc}"><div class="nav-g">${g}</div>`+its.map(k=>`<button data-act="tab" data-v="${k}"${S.tab===k?' aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]||''}</svg>${m.get(k)}</button>`).join('')+'</div>':''}).join('')}
 function updFab(){const f=$('#cartFab');if(!f)return;if(S.tab!=='sale'||!S.cart.length){f.hidden=true;return}const c=calcCart();f.hidden=false;f.innerHTML=`<span>Чек · ${S.cart.length} поз.</span><span>${money(c.total)} →</span>`}
-function tabsFor(){const acc=access();if(acc==='pending'||acc==='off')return [];return [['sale','Касса',can('sell')],['invoices','Продажи'+(()=>{const n=ordList().filter(o=>o.st==='new').length;return n?` <span class="nbadge" title="Новые заказы дилеров">${n}</span>`:''})(),can('sell')||can('reports')],['siteord','Заказы с сайта'+(()=>{const n=sordList().filter(o=>o.st==='new').length;return n?` <span class="nbadge" title="Новые заказы с сайта">${n}</span>`:''})(),can('sell')],['stock','Остатки',true],['customers','Контрагенты',true],['warranty','Гарантия',true],['ops','Приход и заказы',can('stock')],['buy','Скупка',can('buy')],['asm','Сборка ПК',can('assembly')||can('pcedit')||can('pcsite')],['office','Подотчёт',can('stock')||can('catalog')],['journal','Журнал',true],['reports','Отчёты',can('reports')],['money','Деньги',can('money')],['expenses','Расходы',can('money')],['catalog','Товары и склады',can('catalog')],['price','Прайс-лист',can('price')||can('catalog')],['calc','Расчёт ПК',can('calc')],['settings','Настройки',S.isOwner],['mycomm','Мой заработок',!!S.myComm&&!S.isOwner]].filter(t=>t[2])}
+function tabsFor(){const acc=access();if(acc==='pending'||acc==='off')return [];return [['sale','Касса',can('sell')],['invoices','Продажи'+(()=>{const n=ordList().filter(o=>o.st==='new').length;return n?` <span class="nbadge" title="Новые заказы дилеров">${n}</span>`:''})(),can('sell')||can('reports')],['siteord','Заказы с сайта'+(()=>{const n=sordAttn();return n?` <span class="nbadge" title="Новые заказы, пришедший товар и товар, который нужно заказать">${n}</span>`:''})(),can('sell')],['stock','Остатки',true],['customers','Контрагенты',true],['warranty','Гарантия',true],['ops','Приход и заказы',can('stock')],['buy','Скупка',can('buy')],['asm','Сборка ПК',can('assembly')||can('pcedit')||can('pcsite')],['office','Подотчёт',can('stock')||can('catalog')],['journal','Журнал',true],['reports','Отчёты',can('reports')],['money','Деньги',can('money')],['expenses','Расходы',can('money')],['catalog','Товары и склады',can('catalog')],['price','Прайс-лист',can('price')||can('catalog')],['calc','Расчёт ПК',can('calc')],['settings','Настройки',S.isOwner],['mycomm','Мой заработок',!!S.myComm&&!S.isOwner]].filter(t=>t[2])}
 function render(){
   S.pending=false;
   {const m=myStaff();const acc=access();$('#who').innerHTML=S.db?`${esc(m?.label||S.meName||'')} <span class="chip role">${S.isOwner?ROLE.owner:acc==='pending'?'Ожидает подтверждения':acc==='off'?'Отключён':esc(m?.position||(acc==='default'?'Продавец':ROLE[S.role]))}</span>${SRV()?'<button class="btn link" data-act="signout" style="padding:0 0 0 4px">Выйти</button>':''}`:''}
@@ -1786,6 +1786,7 @@ async function savePO(){const f=S.po,err=$('#poErr');err.textContent='';
   const acc=f.pay==='cash'?accOf('cash'):($('#poAcc')?.value||accOf(f.pay));
   const ok=await guard(async()=>{await ref.set(doc);if(paid>0){const sp={type:'spay',at:now(),supp:f.supp,amount:paid,total:paid,pay:f.pay,acc,po:ref.id,party:'Оплата по заказу ЗК-'+ref.id.slice(-6).toUpperCase(),by:S.uid||null};const r2_=S.db.collection('suppays').doc();await r2_.set(sp);if(!S.spays.some(x=>x.id===r2_.id))S.spays.push({id:r2_.id,...sp})}
     if(doc.pm==='full')for(const l of items){if(!S.costs[l.p]||num(S.costs[l.p].buyPrice)!==l.price)await S.db.collection('costs').doc(l.p).set({buyPrice:l.price})}},'Заказ создан','stock');
+  if(ok&&(f.sord||[]).length){for(const sid of f.sord){const x=(S.siteOrd||[]).find(y=>y.id===sid);if(x&&!sordAct(x))continue;S.db.collection('siteorders').doc(sid).update({st:'ordered',po:ref.id,poAt:now()}).catch(()=>{});if(x){x.st='ordered';x.po=ref.id}}toast('Заказ поставщику создан, заказы с сайта отмечены «Заказано»')}
   if(ok){if(!S.posL.some(x=>x.id===ref.id))S.posL.push({id:ref.id,...doc});S.po={supp:'',wh:f.wh,eta:'',note:'',items:[],paid:'',pay:f.pay,g:f.g,pm:f.pm};S.poOpen=ref.id;S.poF='open';derive();render()}}
 function poPayForm(po){S.poPayId=po.id;S.payM='transfer';const left=r2(num(po.total)-poPaid(po));
   openModal(`<h2>Оплата по заказу ${poNo(po)}</h2><p>${esc(sname(po.supp))}: заказ на ${money(po.total)}, оплачено ${money(poPaid(po))}</p>
@@ -2986,17 +2987,28 @@ async function tcDl(id,f){const o=S.sales.find(x=>x.id===id)||S.inv?.doc;if(!o)r
 
 /* ---------- Заказы с сайта bestcomp.kg (siteorders) ---------- */
 const sordNo=o=>'С-'+String(o.id||'').slice(-5).toUpperCase();
-const SORD_ST={new:['low','Новый'],work:['t-move','В работе'],done:['ok','Выполнен'],cancel:['t-dis','Отменён']};
+const SORD_ST={new:['low','Новый'],work:['t-move','В работе'],need:['low','Нужно заказать'],ordered:['t-move','Заказано'],ready:['ok','Товар пришёл'],done:['t-dis','Выполнен'],cancel:['bad','Отменён']};
+const sordAct=o=>o.st!=='done'&&o.st!=='cancel';
+// заказ, по которому пришёл приход от поставщика, сам становится «Товар пришёл»
+function sordSync(){if(!S.siteOrd||!S.db||!can('sell'))return;S._sordSy??={};for(const o of S.siteOrd){if(o.st!=='ordered'||!o.po||S._sordSy[o.id])continue;
+  if(S.ops.some(x=>x.type==='in'&&x.po===o.po)){S._sordSy[o.id]=1;S.db.collection('siteorders').doc(o.id).update({st:'ready',readyAt:now()}).catch(()=>{delete S._sordSy[o.id]})}}}
+async function sordCustOf(o){if(o.cust&&S.C[o.cust])return o.cust;const ph=String(o.phone||'').replace(/\D/g,'').slice(-9);
+  const c=ph.length===9?S.cust.find(c=>ckind(c)!=='opt'&&String(c.phone||'').replace(/\D/g,'').slice(-9)===ph):null;if(c)return c.id;
+  const ref=S.db.collection('customers').doc();const d={kind:'retail',name:(o.name||'Клиент с сайта').slice(0,80),phone:o.phone||'',limit:0,note:'Заказ с сайта '+sordNo(o),inn:'',address:'',acct:'',bank:'',bik:'',createdAt:now(),by:S.uid||null};
+  if(!(await guard(()=>ref.set(d),'Покупатель добавлен в базу',cperm('retail'))))return null;if(!S.cust.some(x=>x.id===ref.id)){S.cust.push({id:ref.id,...d});S.C[ref.id]=S.cust[S.cust.length-1]}return ref.id}
+async function sordPrepay(id){const o=(S.siteOrd||[]).find(x=>x.id===id);if(!o)return;const cid=await sordCustOf(o);if(!cid)return;
+  if(o.cust!==cid){S.db.collection('siteorders').doc(id).update({cust:cid}).catch(()=>{});o.cust=cid}payForm(cid)}
 const sordK=n=>String(n||'').toLowerCase().replace(/\s+/g,' ').trim();
 function sordProd(n){if(S._sordIx?.src!==S.prod){const m=new Map();for(const p of S.prod){const k=sordK(p.name);if(!k)continue;const o=m.get(k);if(!o||(o.archived&&!p.archived))m.set(k,p)}S._sordIx={src:S.prod,m}}return S._sordIx.m.get(sordK(n))||null}
 function sordPl(n){const k=sordK(n);let best=null;for(const l of (S.pll||[])){const rows=S.plr?.[l.id]?.rows;const rate=calcRate(l);if(!rows||!(rate>0))continue;for(const r of rows)if(r.nl.replace(/\s+/g,' ').trim()===k){const v=num(r.p)*rate;if(!best||v<best.p)best={p:v,l:l.name||l.supp||'прайс'}}}return best}
 const sordWa=ph=>{let d=String(ph||'').replace(/\D/g,'');if(d.length===10&&d[0]==='0')d='996'+d.slice(1);else if(d.length===9)d='996'+d;return d};
 const sordList=()=>can('sell')?(S.siteOrd||[]):[];
-function vSiteOrd(){const L=sordList();const f=S.sordF||'act';const cnt=k=>L.filter(o=>k==='act'?o.st==='new'||o.st==='work':k==='all'||o.st===k).length;
+const sordAttn=()=>sordList().filter(o=>o.st==='new'||o.st==='ready'||(o.st==='need'&&sordSupOk())).length;
+function vSiteOrd(){const L=sordList();const f=S.sordF||'act';const cnt=k=>L.filter(o=>k==='act'?sordAct(o):k==='all'||o.st===k).length;sordSync();
   if(can('calc'))calcLoad();
-  const show=L.filter(o=>f==='all'||(f==='act'?o.st==='new'||o.st==='work':o.st===f)).slice(0,200);
-  return `<section class="pane"><div class="pane-h"><h2>Заказы с сайта</h2><div class="row" style="gap:8px">${sordSupOk()&&L.some(o=>o.st==='new'||o.st==='work')?'<button class="btn" data-act="sord-sup">Что заказать у поставщиков</button>':''}<div class="seg" role="group">${[['act','Активные'],['done','Выполненные'],['cancel','Отменённые'],['all','Все']].map(([k,v])=>`<button data-act="sord-f" data-v="${k}" aria-pressed="${f===k}">${v} <span class="muted">${cnt(k)}</span></button>`).join('')}</div></div></div>
-   <p class="muted small" style="margin:0 0 10px">Сюда попадает каждый заказ из корзины на сайте bestcomp.kg (кнопка «Оформить заказ в WhatsApp»): покупатель, телефон и товары. Номер заказа покупатель видит в своём сообщении в WhatsApp. Возьмите заказ в работу, а когда покупатель придёт — нажмите «В кассу»: товары с наших складов встанут в чек, после проведения заказ отметится выполненным.</p>
+  const show=L.filter(o=>f==='all'||(f==='act'?sordAct(o):o.st===f)).slice(0,200);
+  return `<section class="pane"><div class="pane-h"><h2>Заказы с сайта</h2><div class="row" style="gap:8px">${sordSupOk()&&L.some(o=>['new','work','need'].includes(o.st))?`<button class="btn" data-act="sord-sup">Что заказать у поставщиков${L.filter(o=>o.st==='need').length?` <span class="nbadge">${L.filter(o=>o.st==='need').length}</span>`:''}</button>`:''}<div class="seg" role="group">${[['act','Активные'],['done','Выполненные'],['cancel','Отменённые'],['all','Все']].map(([k,v])=>`<button data-act="sord-f" data-v="${k}" aria-pressed="${f===k}">${v} <span class="muted">${cnt(k)}</span></button>`).join('')}</div></div></div>
+   <p class="muted small" style="margin:0 0 10px">Сюда попадает каждый заказ из корзины на сайте bestcomp.kg (кнопка «Оформить заказ в WhatsApp»): покупатель, телефон и товары. Номер заказа покупатель видит в своём сообщении в WhatsApp. Порядок: продавец берёт заказ в работу и пишет клиенту → если товара нет, нажимает «Нужно заказать» → ${sordSupOk()?'вы':'владелец'} заказываете у поставщика («Что заказать у поставщиков» → «Создать заказ поставщику») → после прихода по этому заказу статус сам станет «Товар пришёл» → продавец нажимает «В кассу» и продаёт. Предоплату клиента можно принять кнопкой «Предоплата» — она зачтётся при продаже.</p>
    <div class="tbl"><table><thead><tr><th>Заказ</th><th>Дата</th><th>Покупатель</th><th class="num">Позиций</th><th class="num">Сумма</th><th>Статус</th></tr></thead><tbody>${show.map(o=>{const op=S.sordOpen===o.id;const st=SORD_ST[o.st]||SORD_ST.new;
     return `<tr class="jrow" tabindex="0" data-act="sord-open" data-id="${esc(o.id)}" aria-expanded="${op}"><td class="mono">${sordNo(o)}</td><td>${dt(o.at)}</td><td><b>${esc(o.name||'—')}</b><span class="psku">${esc(o.phone||'')}</span></td><td class="num">${(o.items||[]).length}</td><td class="num">${money(o.total)}</td><td><span class="chip ${st[0]}">${st[1]}</span>${o.byName&&o.st!=='new'?`<span class="psku">${esc(o.byName)}</span>`:''}</td></tr>
     ${op?`<tr class="jdet"><td colspan="6">${sordDet(o)}</td></tr>`:''}`}).join('')||`<tr><td colspan="6" class="muted">${f==='act'?'Новых заказов с сайта нет.':'Нет заказов'}</td></tr>`}</tbody></table></div></section>`}
@@ -3007,30 +3019,35 @@ function sordDet(o){const W=saleWhs();const sc=can('cost');const no=sordNo(o);co
     return `<tr><td>${esc(it.n)}${!p&&it.st?' <span class="psku">на сайте был «в наличии», в программе не найден</span>':''}</td><td class="num">${q3(it.q)}</td><td class="num">${NF.format(num(it.p))}</td><td class="num">${NF.format(r2(num(it.p)*num(it.q)))}</td><td>${av}</td></tr>`}).join('');
   const msg=encodeURIComponent(`Здравствуйте${o.name?', '+o.name:''}! Это Bestcomp, по вашему заказу ${no} с сайта bestcomp.kg на ${money(o.total)}.`);
   const b=(act,txt,cls)=>`<button class="btn ${cls??'ghost'}" data-act="${act}" data-id="${esc(o.id)}">${txt}</button>`;
-  return `<div class="row" style="gap:6px 20px;margin:0 0 8px;flex-wrap:wrap">${o.phone?`<span><b>Телефон:</b> <a href="tel:+${esc(wa)}">${esc(o.phone)}</a></span>`:''}${o.byName&&o.st!=='new'?`<span><b>Взял в работу:</b> ${esc(o.byName)}${o.workAt?' · '+dt(o.workAt):''}</span>`:''}${o.doneAt?`<span><b>${o.st==='cancel'?'Отменён':'Выполнен'}:</b> ${dt(o.doneAt)}</span>`:''}</div>
+  return `<div class="row" style="gap:6px 20px;margin:0 0 8px;flex-wrap:wrap">${o.phone?`<span><b>Телефон:</b> <a href="tel:+${esc(wa)}">${esc(o.phone)}</a></span>`:''}${o.byName&&o.st!=='new'?`<span><b>Взял в работу:</b> ${esc(o.byName)}${o.workAt?' · '+dt(o.workAt):''}</span>`:''}${o.doneAt&&!sordAct(o)?`<span><b>${o.st==='cancel'?'Отменён':'Выполнен'}:</b> ${dt(o.doneAt)}</span>`:''}${o.cust&&S.C[o.cust]?(()=>{const d=debtOf(o.cust);return `<span><b>Покупатель в базе:</b> ${esc(cname(o.cust))}${d<-0.004?` · <b style="color:var(--good)">предоплата ${money(-d)}</b>`:d>0.004?` · <span class="debt">долг ${money(d)}</span>`:''}</span>`})():''}${o.po?(()=>{const P=(S.posL||[]).find(x=>x.id===o.po);return P?`<span><b>Заказ поставщику:</b> <button class="btn link" data-act="sord-po" data-id="${esc(P.id)}" style="padding:0">${esc(poNo(P))}</button> · ${esc(sname(P.supp))}${P.eta?' · ожидается '+esc(ds(P.eta+'T12:00:00')):''}</span>`:''})():''}</div>
    ${o.comment?`<p style="margin:0 0 8px"><b>Комментарий покупателя:</b> ${esc(o.comment)}</p>`:''}
    <div class="tbl"><table><thead><tr><th>Товар</th><th class="num">Кол-во</th><th class="num">Цена</th><th class="num">Сумма</th><th>Наличие</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td><b>Итого</b></td><td></td><td></td><td class="num"><b>${NF.format(num(o.total))}</b></td><td></td></tr></tfoot></table></div>
    <label class="field" style="margin-top:8px"><span>Заметка сотрудников (покупатель её не видит)</span><input data-ch="sord-note" data-id="${esc(o.id)}" value="${esc(o.note||'')}" placeholder="Например: заказали у поставщика, будет в 15:00; клиент придёт после обеда"></label>
    <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap">
     ${o.st==='new'?b('sord-work','Взять в работу','')+b('sord-cart','В кассу'):''}
-    ${o.st==='work'?b('sord-cart','В кассу','')+b('sord-done','Выполнен'):''}
-    ${o.st==='new'||o.st==='work'?b('sord-cancel','Отменить'):''}
+    ${o.st==='work'?b('sord-cart','В кассу','')+b('sord-need','Нужно заказать'):''}
+    ${o.st==='need'?b('sord-cart','В кассу')+(sordSupOk()?b('sord-ordered','Заказано (без заказа в программе)'):'')+b('sord-work','Не нужно заказывать'):''}
+    ${o.st==='ordered'?b('sord-cart','В кассу')+(sordSupOk()||can('stock')?b('sord-ready','Товар пришёл'):''):''}
+    ${o.st==='ready'?b('sord-cart','В кассу',''):''}
+    ${sordAct(o)?b('sord-pre','Предоплата'):''}
+    ${['work','ordered','ready'].includes(o.st)?b('sord-done','Выполнен'):''}
+    ${sordAct(o)?b('sord-cancel','Отменить'):''}
     ${o.st==='work'?b('sord-renew','Вернуть в новые'):''}
     ${o.st==='done'||o.st==='cancel'?b('sord-work','Вернуть в работу'):''}
     ${o.sale&&S.sales.some(x=>x.id===o.sale)?`<button class="btn ghost" data-act="sord-sale" data-id="${esc(o.sale)}">Продажа по заказу</button>`:''}
     ${wa?`<a class="btn ghost" href="https://wa.me/${esc(wa)}?text=${msg}" target="_blank" rel="noopener">WhatsApp покупателю</a>`:''}
     ${S.isOwner||S.role==='admin'?b('sord-del','Удалить','link bad'):''}</div>`}
-async function sordSet(id,st,extra){const me=myStaff()?.label||S.meName||'';const u={st,...(extra||{})};
-  if(st==='work'){u.by=S.uid||null;u.byName=me;u.workAt=now()}if(st==='done'||st==='cancel')u.doneAt=now();if(st==='new'||st==='work'){u.doneAt=firebase.firestore.FieldValue.delete()}
-  const ok=await guard(()=>S.db.collection('siteorders').doc(id).update(u),{work:'Заказ в работе',done:'Заказ выполнен',cancel:'Заказ отменён',new:'Заказ снова в новых'}[st]);
-  if(ok){const o=(S.siteOrd||[]).find(x=>x.id===id);if(o){Object.assign(o,u);if(st==='new'||st==='work')delete o.doneAt}render()}}
+async function sordSet(id,st,extra){const o0=(S.siteOrd||[]).find(x=>x.id===id);const me=myStaff()?.label||S.meName||'';const u={st,...(extra||{})};
+  if(st==='work'&&!o0?.byName){u.by=S.uid||null;u.byName=me;u.workAt=now()}if(st==='need')u.needAt=now();if(st==='ordered')u.poAt=now();if(st==='ready')u.readyAt=now();if(st==='done'||st==='cancel')u.doneAt=now();if(st!=='done'&&st!=='cancel'){u.doneAt=firebase.firestore.FieldValue.delete()}if(st==='new'){u.byName=firebase.firestore.FieldValue.delete();u.by=firebase.firestore.FieldValue.delete()}
+  const ok=await guard(()=>S.db.collection('siteorders').doc(id).update(u),{work:'Заказ в работе',done:'Заказ выполнен',cancel:'Заказ отменён',new:'Заказ снова в новых',need:'Отмечено: нужно заказать — владелец увидит',ordered:'Отмечено: заказано у поставщика',ready:'Отмечено: товар пришёл'}[st]);
+  if(ok){const o=(S.siteOrd||[]).find(x=>x.id===id);if(o){Object.assign(o,u);if(st!=='done'&&st!=='cancel')delete o.doneAt;if(st==='new'){delete o.byName;delete o.by}}render()}}
 async function sordDel(id){if(!confirm('Удалить заказ с сайта?'))return;if(await guard(()=>S.db.collection('siteorders').doc(id).delete(),'Заказ удалён')){S.siteOrd=(S.siteOrd||[]).filter(x=>x.id!==id);render()}}
 function sordCart(id){const o=(S.siteOrd||[]).find(x=>x.id===id);if(!o)return;if(S.saleEdit){toast('Сначала закончите изменение продажи в кассе');return}
   if(S.cart.length&&!confirm('В кассе уже есть товары. Добавить к ним товары заказа?'))return;
   const miss=[],none=[];for(const it of o.items||[]){const p=sordProd(it.n);if(!p){miss.push(it.n);continue}if(!saleWhs().some(w=>qty(w.id,p.id)>0))none.push(p.name);
     if(p.serial)S.cart.push({p:p.id,q:0,price:String(num(it.p)),disc:'',sn:[]});else S.cart.push({p:p.id,q:String(r3(num(it.q)||1)),price:String(num(it.p)),disc:''})}
   const no=sordNo(o);S.note=`Заказ с сайта ${no}`+(o.name?': '+o.name:'')+(o.phone?', '+o.phone:'');S.siteFrom={id,no};
-  const ph=String(o.phone||'').replace(/\D/g,'').slice(-9);const c=ph.length===9?visCust().find(c=>String(c.phone||'').replace(/\D/g,'').slice(-9)===ph):null;if(c)S.custSel=c.id;
+  const ph=String(o.phone||'').replace(/\D/g,'').slice(-9);const c=o.cust&&S.C[o.cust]?S.C[o.cust]:ph.length===9?visCust().find(c=>String(c.phone||'').replace(/\D/g,'').slice(-9)===ph):null;if(c)S.custSel=c.id;
   if(o.st==='new')sordSet(id,'work');
   S.tab='sale';render();window.scrollTo(0,0);
   toast((miss.length?'Нет в программе (под заказ): '+miss.join(', ')+'. ':'')+(none.length?'Нет на складах: '+none.join(', ')+'. ':'')+(c?'Покупатель найден по телефону: '+c.name:'Выберите покупателя')+(S.cart.some(l=>S.P[l.p]?.serial&&!(l.sn||[]).length)?', выберите серийные номера':''))}
@@ -3038,8 +3055,8 @@ function sordCart(id){const o=(S.siteOrd||[]).find(x=>x.id===id);if(!o)return;if
 const sordSupOk=()=>S.isOwner||can('cost');
 function sordPlAll(n){const k=sordK(n);const out=[];for(const l of (S.pll||[])){const rows=S.plr?.[l.id]?.rows;const rate=calcRate(l);if(!rows||!(rate>0))continue;let best=null;
   for(const r of rows)if(r.nl.replace(/\s+/g,' ').trim()===k&&(!best||num(r.p)<num(best.p)))best=r;if(best)out.push({id:l.id,l:l.supp||l.name||'прайс',p:num(best.p)*rate,op:num(best.p),cur:l.cur||'KGS'})}return out.sort((a,b)=>a.p-b.p)}
-function sordSupData(){const act=sordList().filter(o=>o.st==='new'||o.st==='work');S.sordSel??=Object.fromEntries(act.map(o=>[o.id,true]));const W=saleWhs();
-  const agg=new Map();for(const o of act){if(S.sordSel[o.id]===false)continue;for(const it of o.items||[]){const k=sordK(it.n);const a=agg.get(k)||{n:it.n,q:0,ord:[]};a.q+=num(it.q)||1;if(!a.ord.includes(sordNo(o)))a.ord.push(sordNo(o));agg.set(k,a)}}
+function sordSupData(){const act=sordList().filter(o=>['new','work','need'].includes(o.st));const hasNeed=act.some(o=>o.st==='need');S.sordSel??={};for(const o of act)if(S.sordSel[o.id]==null)S.sordSel[o.id]=hasNeed?o.st==='need':true;const W=saleWhs();
+  const agg=new Map();for(const o of act){if(S.sordSel[o.id]===false)continue;for(const it of o.items||[]){const k=sordK(it.n);const a=agg.get(k)||{n:it.n,q:0,ord:[],oids:[],sp:num(it.p)};a.q+=num(it.q)||1;if(!a.ord.includes(sordNo(o))){a.ord.push(sordNo(o));a.oids.push(o.id)}agg.set(k,a)}}
   const stock=[],need=[],none=[];
   for(const [k,a] of agg){const p=sordProd(a.n);const have=p?W.reduce((s,w)=>s+Math.max(0,qty(w.id,p.id)),0):0;const per=p?W.map(w=>[w,qty(w.id,p.id)]).filter(x=>x[1]>0):[];
     if(have>0)stock.push({...a,k,have,per});const rest=r3(a.q-Math.min(a.q,have));if(rest<=0)continue;
@@ -3051,14 +3068,31 @@ const sordSupText=(g,pr)=>'Здравствуйте! Заказ от Bestcomp:\n
 function sordSupForm(){if(!sordSupOk())return;calcLoad();const D=sordSupData();const pr=S.sordSupPr!==false;S._sordSupD=D;
   if((S.pll||[]).some(l=>!S.plr?.[l.id]?.rows))setTimeout(()=>{if(!$('#modal').hidden&&$('#sordSup'))sordSupForm()},1500);
   openModal(`<div id="sordSup"><h2>Что заказать у поставщиков</h2>
-   <p class="muted small">Собрано по активным заказам с сайта: одинаковые товары из разных заказов сложены, то, что есть на наших складах, вычтено. Остальное разложено по прайсам поставщиков (по умолчанию — где дешевле; поставщика у строки можно сменить). Скопируйте текст для каждого поставщика и отправьте ему.</p>
-   ${D.act.length?`<div class="row" style="flex:none;gap:6px 14px;flex-wrap:wrap;margin-bottom:8px">${D.act.map(o=>`<label class="check"><input type="checkbox" data-ch="sord-sel" data-id="${esc(o.id)}"${S.sordSel[o.id]!==false?' checked':''}> ${sordNo(o)} · ${esc(o.name||o.phone||'')} · ${money(o.total)}</label>`).join('')}</div>`:'<div class="empty">Активных заказов нет.</div>'}
+   <p class="muted small">Собрано по активным заказам с сайта: одинаковые товары из разных заказов сложены, то, что есть на наших складах, вычтено. Остальное разложено по прайсам поставщиков (по умолчанию — где дешевле; поставщика у строки можно сменить). Скопируйте текст и отправьте поставщику, затем нажмите «Создать заказ поставщику» — когда по нему сделаете приход, заказы клиентов сами станут «Товар пришёл», и продавец увидит это.</p>
+   ${D.act.length?`<div class="row" style="flex:none;gap:6px 14px;flex-wrap:wrap;margin-bottom:8px">${D.act.map(o=>`<label class="check"><input type="checkbox" data-ch="sord-sel" data-id="${esc(o.id)}"${S.sordSel[o.id]!==false?' checked':''}> ${sordNo(o)} · ${esc(o.name||o.phone||'')} · ${money(o.total)}${o.st==='need'?' · <b>нужно заказать</b>':''}</label>`).join('')}</div>`:'<div class="empty">Активных заказов нет.</div>'}
    <label class="check" style="flex:none;margin-bottom:6px"><input type="checkbox" data-ch="sord-suppr"${pr?' checked':''}> Писать цены поставщика в тексте</label>
-   ${D.groups.map((g,gi)=>`<section class="pane" style="flex:none;margin:8px 0;padding:10px 12px"><div class="pane-h" style="margin:0 0 6px"><h3 style="margin:0">${esc(g.l)} <span class="muted small" style="font-weight:400">· ${g.rows.length} поз. · ≈ ${money(g.sum)}</span></h3><button class="btn" data-act="sord-supcp" data-i="${gi}">Скопировать заказ</button></div>
+   ${D.groups.map((g,gi)=>`<section class="pane" style="flex:none;margin:8px 0;padding:10px 12px"><div class="pane-h" style="margin:0 0 6px"><h3 style="margin:0">${esc(g.l)} <span class="muted small" style="font-weight:400">· ${g.rows.length} поз. · ≈ ${money(g.sum)}</span></h3><div class="row" style="gap:6px"><button class="btn ghost" data-act="sord-supcp" data-i="${gi}">Скопировать текст</button>${can('stock')?`<button class="btn" data-act="sord-mkpo" data-i="${gi}" title="Заказ поставщику в программе: когда сделаете по нему приход, заказы клиентов станут «Товар пришёл»">Создать заказ поставщику</button>`:''}</div></div>
      <div class="tbl"><table><thead><tr><th>Товар</th><th class="num">Заказать</th><th>Поставщик и цена</th><th>Для заказов</th></tr></thead><tbody>${g.rows.map(x=>`<tr><td>${esc(x.n)}</td><td class="num"><b>${q3(x.q)}</b></td><td>${x.pl.length>1?`<select data-ch="sord-sup" data-k="${esc(x.k)}" style="max-width:260px">${x.pl.map(c=>`<option value="${esc(c.id)}"${c.id===x.ch.id?' selected':''}>${esc(c.l)} — ${money(c.p)}</option>`).join('')}</select>`:`${money(x.ch.p)}`}</td><td class="small">${x.ord.join(', ')}</td></tr>`).join('')}</tbody></table></div></section>`).join('')}
    ${D.none.length?`<section class="pane" style="flex:none;margin:8px 0;padding:10px 12px"><h3 style="margin:0 0 6px">Нет в прайсах — найти вручную</h3><div class="tbl"><table><tbody>${D.none.map(x=>`<tr><td>${esc(x.n)}</td><td class="num"><b>${q3(x.q)}</b> шт</td><td class="small">${x.ord.join(', ')}</td></tr>`).join('')}</tbody></table></div></section>`:''}
    ${D.stock.length?`<details style="margin:8px 0"><summary class="small" style="cursor:pointer">Есть на наших складах — ${D.stock.length} поз. (не заказываем)</summary><div class="tbl"><table><tbody>${D.stock.map(x=>`<tr><td>${esc(x.n)}</td><td class="num">нужно ${q3(x.q)}</td><td class="small">${x.per.map(([w,q])=>esc(reqOf(w.id).shopName||w.name)+': '+q3(q)).join(', ')}</td></tr>`).join('')}</tbody></table></div></details>`:''}
-   <div class="row end" style="gap:8px">${D.groups.length>1?'<button class="btn ghost" data-act="sord-supall">Скопировать всё одним текстом</button>':''}<button class="btn ghost" data-act="modal-close">Закрыть</button></div></div>`);$('#mcard').classList.add('wide')}
+   <div class="row end" style="gap:8px">${D.act.some(o=>S.sordSel[o.id]!==false&&o.st!=='ordered')?'<button class="btn ghost" data-act="sord-markord" title="Если заказали без заказа поставщику в программе">Отметить выбранные «Заказано»</button>':''}${D.groups.length>1?'<button class="btn ghost" data-act="sord-supall">Скопировать всё одним текстом</button>':''}<button class="btn ghost" data-act="modal-close">Закрыть</button></div></div>`);$('#mcard').classList.add('wide')}
+function sordGroup(n){const c=SITE_NAMES[siteCat(String(n).toLowerCase(),'')]||'';const k=c.toLowerCase().slice(0,6);if(!k)return null;
+  return S.groups.find(g=>(g.name||'').toLowerCase().startsWith(k))||S.groups.find(g=>(g.name||'').toLowerCase().includes(k.slice(0,5)))||null}
+function sordSuppOf(l){const nk=t=>String(t||'').toLowerCase().replace(/прайс|\(.*?\)|[«»"']/g,' ').replace(/\s+/g,' ').trim();const a=nk(l);if(!a)return '';
+  const m=S.supp.find(x=>nk(x.name)===a)||S.supp.find(x=>{const b=nk(x.name);return b&&(b.includes(a)||a.includes(b))});return m?m.id:''}
+async function sordMkPO(gi){const D=S._sordSupD;const g=D?.groups[gi];if(!g)return;const db=S.db;const mk=[];
+  for(const x of g.rows)if(!sordProd(x.n)){const gr=sordGroup(x.n);mk.push([db.collection('products').doc(),{name:String(x.n).slice(0,300),sku:'',group:gr?.id||null,cat:gr?.name||'',unit:'шт',minStock:0,sellPrice:r2(x.sp||0),serial:!!gr?.serial,warranty:num(gr?.warranty)||0,archived:false,createdAt:now(),by:S.uid||null}])}
+  if(mk.length){if(!can('catalog')){toast('Этих товаров нет в каталоге, а создавать товары у вас нет прав: '+mk.map(x=>x[1].name).join(', '));return}
+    if(!confirm(`Этих товаров ещё нет в каталоге программы — добавить их (с ценой продажи как на сайте)?\n\n${mk.map(x=>'• '+x[1].name+(x[1].cat?' → группа «'+x[1].cat+'»':'')).join('\n')}`))return;
+    if(!(await guard(async()=>{for(const [r,d] of mk)await r.set(d)},`Добавлено в каталог: ${mk.length}`,'catalog')))return;
+    for(const [r,d] of mk)if(!S.P[r.id]){const p={id:r.id,...d};S.prod.push(p);S.P[r.id]=p}S._sordIx=null}
+  const oids=[...new Set(g.rows.flatMap(x=>x.oids))];const nos=oids.map(id=>sordNo({id})).join(', ');
+  const wh=saleWhs().some(w=>w.id===S.curWh)?S.curWh:(saleWhs()[0]?.id||S.curWh);
+  S.po={supp:sordSuppOf(g.l),wh,eta:'',note:`Для заказов с сайта: ${nos}`,items:g.rows.map(x=>({p:sordProd(x.n)?.id,q:String(x.q),price:String(r2(x.ch.p))})).filter(l=>l.p),paid:'',pay:'transfer',g:'',pm:'goods',sord:oids};
+  closeModal(true);S.tab='ops';S.opMode='po';render();window.scrollTo(0,0);setTimeout(()=>$('#poForm')?.scrollIntoView({behavior:'smooth',block:'start'}),50);
+  toast(S.po.supp?'Проверьте склад, срок и цены, затем создайте заказ':`Выберите поставщика (прайс «${g.l}»), проверьте склад и цены, затем создайте заказ`)}
+async function sordMarkOrd(){const ids=(S._sordSupD?.act||[]).filter(o=>S.sordSel[o.id]!==false&&o.st!=='ordered').map(o=>o.id);if(!ids.length)return;
+  for(const id of ids)await sordSet(id,'ordered');closeModal(true);render()}
 async function sordCopy(t){try{await navigator.clipboard.writeText(t);toast('Скопировано — вставьте в чат поставщику')}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Скопировано')}catch(x){toast('Не удалось скопировать')}a.remove()}}
 /* ---------- счёт на оплату ---------- */
 const billWords=v=>{v=r2(Math.abs(v));const s=Math.floor(v),t=Math.round((v-s)*100);const w=numWords(s);return w.charAt(0).toUpperCase()+w.slice(1)+' сом '+String(t).padStart(2,'0')+' тыйын'};
@@ -4049,6 +4083,11 @@ useadv:()=>{const c=calcCart();const d=debtOf(S.custSel);S.debtOn=true;S.paidNow
 'bill-open':t=>billForm(t.dataset.src),
 'sord-f':t=>{S.sordF=t.dataset.v;render()},
 'sord-sup':()=>sordSupForm(),
+'sord-need':t=>sordSet(t.dataset.id,'need'),'sord-ordered':t=>sordSet(t.dataset.id,'ordered'),'sord-ready':t=>sordSet(t.dataset.id,'ready'),
+'sord-pre':t=>sordPrepay(t.dataset.id),
+'sord-po':t=>{S.tab='ops';S.opMode='po';S.poF='all';S.poOpen=t.dataset.id;render()},
+'sord-mkpo':t=>sordMkPO(+t.dataset.i),
+'sord-markord':()=>sordMarkOrd(),
 'sord-supcp':t=>{const g=S._sordSupD?.groups[+t.dataset.i];if(g)sordCopy(sordSupText(g,S.sordSupPr!==false))},
 'sord-supall':()=>{const D=S._sordSupD;if(!D)return;sordCopy(D.groups.map(g=>'— '+g.l+' —\n'+g.rows.map((x,i)=>sordSupLine(x,i,S.sordSupPr!==false)).join('\n')).join('\n\n'))},
 'sord-open':t=>{if(window.getSelection()?.toString())return;S.sordOpen=S.sordOpen===t.dataset.id?null:t.dataset.id;render()},
@@ -4363,7 +4402,9 @@ document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const id=e.tar
     const fresh=S.optOrd.filter(o=>o.st==='new'&&!was.has(o.id));if(S.optOrdInit&&fresh.length&&ordVis())toast(`Новый заказ дилера: ${fresh[0].name||''} на ${money(fresh[0].total)}`);S.optOrdInit=true;if($('#modal').hidden&&!typing())scheduleRender()},()=>{});
   if(S.isOwner||S.role==='admin'||S.role==='seller')db.collection('siteorders').onSnapshot(s=>{const was=new Set((S.siteOrd||[]).filter(o=>o.st==='new').map(o=>o.id));
     S.siteOrd=s.docs.map(d=>{const x=d.data({serverTimestamps:'estimate'});const at=x.at&&x.at.toDate?x.at.toDate().toISOString():(typeof x.at==='string'?x.at:now());return{id:d.id,...x,at}}).sort((a,b)=>(b.at||'').localeCompare(a.at||''));
-    const fresh=S.siteOrd.filter(o=>o.st==='new'&&!was.has(o.id));if(S.siteOrdInit&&fresh.length&&can('sell')){toast(`Новый заказ с сайта: ${fresh[0].name||fresh[0].phone||''} на ${money(fresh[0].total)}`);try{navigator.vibrate?.(200)}catch(e){}}S.siteOrdInit=true;if($('#modal').hidden&&!typing())scheduleRender()},()=>{});
+    const fresh=S.siteOrd.filter(o=>o.st==='new'&&!was.has(o.id));if(S.siteOrdInit&&fresh.length&&can('sell')){toast(`Новый заказ с сайта: ${fresh[0].name||fresh[0].phone||''} на ${money(fresh[0].total)}`);try{navigator.vibrate?.(200)}catch(e){}}
+    if(S.siteOrdInit&&can('sell')){const pst=S._sordPst||{};for(const o of S.siteOrd){if(pst[o.id]&&pst[o.id]!==o.st){if(o.st==='ready')toast(`Пришёл товар по заказу ${sordNo(o)} (${o.name||o.phone||''}) — можно продавать`);else if(o.st==='need'&&sordSupOk())toast(`Нужно заказать товар по заказу ${sordNo(o)}`)}}}
+    S._sordPst=Object.fromEntries(S.siteOrd.map(o=>[o.id,o.st]));S.siteOrdInit=true;if($('#modal').hidden&&!typing())scheduleRender()},()=>{});
   if(S.isOwner){setTimeout(()=>{try{optAutoCheck()}catch(e){}},9000);setInterval(()=>{try{optAutoCheck()}catch(e){}},1800e3)}
   db.doc('settings/floor').onSnapshot(s=>{S.floor=s.exists?s.data():null},()=>{});
   if(!S.isOwner&&S.uid)db.doc('commpub/'+S.uid).onSnapshot(s=>{S.myComm=s.exists?s.data():null;if($('#modal').hidden&&!typing())scheduleRender()},()=>{});
