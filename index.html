@@ -264,7 +264,7 @@ label.sn input{width:auto}
     <div class="side-foot">
       <label class="field" for="curWh"><span>Склад по умолчанию</span><select id="curWh" data-ch="curwh"></select></label>
       <span class="who" id="who"></span>
-      <span class="muted" style="font-size:11px">Версия от 07.12.2026 18:06</span>
+      <span class="muted" style="font-size:11px">Версия от 09.12.2026 13:23</span>
     </div>
   </aside>
   <div class="main">
@@ -628,11 +628,11 @@ async function guard(fn,okMsg,need='sell'){
 const now=()=>new Date().toISOString();
 
 /* ---------- отрисовка ---------- */
-const ICO={office:'<path d="M3 10h18M5 10v10M19 10v10M8 10V4h8v6M10 14h4"/>',buy:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5v5M18 9.5v5"/>',calc:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11v6M8 15h2M12 15h2M8 19h2M12 19h2"/>',price:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',invoices:'<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>',sale:'<path d="M4 7h16l-1.5 9.5a2 2 0 0 1-2 1.5h-9a2 2 0 0 1-2-1.5z"/><path d="M8 7V5a4 4 0 0 1 8 0v2"/>',customers:'<circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M16 4.6a3 3 0 0 1 0 6.3M21 19c-.4-2.4-1.8-4-3.8-4.6"/>',warranty:'<path d="M12 3l7 3v5c0 4.6-3 8.3-7 10-4-1.7-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/>',stock:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',ops:'<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>',asm:'<rect x="4" y="3" width="10" height="18" rx="1.5"/><path d="M7 7h4M7 10h4"/><circle cx="9" cy="16" r="1.3"/><path d="M17 8h3v13h-3"/>',catalog:'<path d="M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z"/>',money:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><circle cx="16" cy="14.5" r="1.4"/>',expenses:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',mycomm:'<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/>',reports:'<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',journal:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'};
-const NAVG=[['Продажи',['sale','invoices','calc','customers','warranty','mycomm']],['Склад',['stock','ops','office','buy','asm','catalog','price']],['Финансы',['money','expenses','reports']],['Учёт',['journal','settings']]];
+const ICO={siteord:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 3 2.5 15 0 18M12 3c-2.5 3-2.5 15 0 18"/>',office:'<path d="M3 10h18M5 10v10M19 10v10M8 10V4h8v6M10 14h4"/>',buy:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5v5M18 9.5v5"/>',calc:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11v6M8 15h2M12 15h2M8 19h2M12 19h2"/>',price:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',invoices:'<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>',sale:'<path d="M4 7h16l-1.5 9.5a2 2 0 0 1-2 1.5h-9a2 2 0 0 1-2-1.5z"/><path d="M8 7V5a4 4 0 0 1 8 0v2"/>',customers:'<circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M16 4.6a3 3 0 0 1 0 6.3M21 19c-.4-2.4-1.8-4-3.8-4.6"/>',warranty:'<path d="M12 3l7 3v5c0 4.6-3 8.3-7 10-4-1.7-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/>',stock:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',ops:'<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>',asm:'<rect x="4" y="3" width="10" height="18" rx="1.5"/><path d="M7 7h4M7 10h4"/><circle cx="9" cy="16" r="1.3"/><path d="M17 8h3v13h-3"/>',catalog:'<path d="M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z"/>',money:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><circle cx="16" cy="14.5" r="1.4"/>',expenses:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',mycomm:'<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/>',reports:'<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',journal:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'};
+const NAVG=[['Продажи',['sale','invoices','siteord','calc','customers','warranty','mycomm']],['Склад',['stock','ops','office','buy','asm','catalog','price']],['Финансы',['money','expenses','reports']],['Учёт',['journal','settings']]];
 function navHtml(tabs){const m=new Map(tabs.map(t=>[t[0],t[1]]));return NAVG.map(([g,ks])=>{const its=ks.filter(k=>m.has(k));const gc={'Продажи':'g-sale','Склад':'g-stock','Финансы':'g-fin','Учёт':'g-acc'}[g]||'';return its.length?`<div class="nav-sec ${gc}"><div class="nav-g">${g}</div>`+its.map(k=>`<button data-act="tab" data-v="${k}"${S.tab===k?' aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]||''}</svg>${m.get(k)}</button>`).join('')+'</div>':''}).join('')}
 function updFab(){const f=$('#cartFab');if(!f)return;if(S.tab!=='sale'||!S.cart.length){f.hidden=true;return}const c=calcCart();f.hidden=false;f.innerHTML=`<span>Чек · ${S.cart.length} поз.</span><span>${money(c.total)} →</span>`}
-function tabsFor(){const acc=access();if(acc==='pending'||acc==='off')return [];return [['sale','Касса',can('sell')],['invoices','Продажи'+(()=>{const n=ordList().filter(o=>o.st==='new').length;return n?` <span class="nbadge" title="Новые заказы дилеров">${n}</span>`:''})(),can('sell')||can('reports')],['stock','Остатки',true],['customers','Контрагенты',true],['warranty','Гарантия',true],['ops','Приход и заказы',can('stock')],['buy','Скупка',can('buy')],['asm','Сборка ПК',can('assembly')||can('pcedit')||can('pcsite')],['office','Подотчёт',can('stock')||can('catalog')],['journal','Журнал',true],['reports','Отчёты',can('reports')],['money','Деньги',can('money')],['expenses','Расходы',can('money')],['catalog','Товары и склады',can('catalog')],['price','Прайс-лист',can('price')||can('catalog')],['calc','Расчёт ПК',can('calc')],['settings','Настройки',S.isOwner],['mycomm','Мой заработок',!!S.myComm&&!S.isOwner]].filter(t=>t[2])}
+function tabsFor(){const acc=access();if(acc==='pending'||acc==='off')return [];return [['sale','Касса',can('sell')],['invoices','Продажи'+(()=>{const n=ordList().filter(o=>o.st==='new').length;return n?` <span class="nbadge" title="Новые заказы дилеров">${n}</span>`:''})(),can('sell')||can('reports')],['siteord','Заказы с сайта'+(()=>{const n=sordList().filter(o=>o.st==='new').length;return n?` <span class="nbadge" title="Новые заказы с сайта">${n}</span>`:''})(),can('sell')],['stock','Остатки',true],['customers','Контрагенты',true],['warranty','Гарантия',true],['ops','Приход и заказы',can('stock')],['buy','Скупка',can('buy')],['asm','Сборка ПК',can('assembly')||can('pcedit')||can('pcsite')],['office','Подотчёт',can('stock')||can('catalog')],['journal','Журнал',true],['reports','Отчёты',can('reports')],['money','Деньги',can('money')],['expenses','Расходы',can('money')],['catalog','Товары и склады',can('catalog')],['price','Прайс-лист',can('price')||can('catalog')],['calc','Расчёт ПК',can('calc')],['settings','Настройки',S.isOwner],['mycomm','Мой заработок',!!S.myComm&&!S.isOwner]].filter(t=>t[2])}
 function render(){
   S.pending=false;
   {const m=myStaff();const acc=access();$('#who').innerHTML=S.db?`${esc(m?.label||S.meName||'')} <span class="chip role">${S.isOwner?ROLE.owner:acc==='pending'?'Ожидает подтверждения':acc==='off'?'Отключён':esc(m?.position||(acc==='default'?'Продавец':ROLE[S.role]))}</span>${SRV()?'<button class="btn link" data-act="signout" style="padding:0 0 0 4px">Выйти</button>':''}`:''}
@@ -652,7 +652,7 @@ function render(){
   const acc=access();
   if(acc==='pending'||acc==='off'){$('#tabs').innerHTML='';v.innerHTML=`<div class="pane onb stack"><h2>${acc==='off'?'Доступ отключён':'Ожидайте подтверждения'}</h2><p class="muted">${acc==='off'?'Владелец отключил ваш доступ к приложению. Если это ошибка, свяжитесь с ним.':'Вы открыли приложение впервые. Владелец увидит вас в разделе «Настройки» и выдаст доступ. Обновите страницу после подтверждения.'}</p></div>`;return}
   if(!S.wh.length&&!S.prod.length&&S.tab!=='catalog'&&S.tab!=='settings'){v.innerHTML=can('catalog')?vOnboard():'<div class="pane empty">Владелец ещё не создал склады и товары. Загляните позже.</div>';return}
-  v.innerHTML=({office:vOffice,buy:vBuy,calc:vCalc,price:vPrice,invoices:vInvoices,sale:vSale,stock:vStock,customers:vParties,settings:vSettings,warranty:vWarranty,ops:vOps,asm:vAsm,journal:vJournal,reports:vReports,mycomm:vMyComm,money:vMoney,expenses:vExpenses,catalog:vCatalog}[S.tab]||vStock)();
+  v.innerHTML=({siteord:vSiteOrd,office:vOffice,buy:vBuy,calc:vCalc,price:vPrice,invoices:vInvoices,sale:vSale,stock:vStock,customers:vParties,settings:vSettings,warranty:vWarranty,ops:vOps,asm:vAsm,journal:vJournal,reports:vReports,mycomm:vMyComm,money:vMoney,expenses:vExpenses,catalog:vCatalog}[S.tab]||vStock)();
   if(S.tab==='journal'||S.tab==='settings')resolveNames();
   if(S.tab==='sale')updCart();
   if(S.tab==='ops')updOp();
@@ -788,7 +788,8 @@ async function postSale(){
     return}
   const ref=S.db.collection('sales').doc();
   const ok=await guard(()=>ref.set(o));
-  if(ok){S.cart=[];S.cDisc='';S.pay='qr';S.debtOn=false;S.paidNow='';S.note='';S.custSel='';render();showReceipt({id:ref.id,...o},debtAfter)}
+  if(ok){const sf=S.siteFrom;if(sf&&String(o.party||'').includes(sf.no)){S.db.collection('siteorders').doc(sf.id).update({st:'done',sale:ref.id,doneAt:now()}).catch(()=>{});const x=(S.siteOrd||[]).find(y=>y.id===sf.id);if(x){x.st='done';x.sale=ref.id;x.doneAt=now()}}S.siteFrom=null;
+    S.cart=[];S.cDisc='';S.pay='qr';S.debtOn=false;S.paidNow='';S.note='';S.custSel='';render();showReceipt({id:ref.id,...o},debtAfter)}
 }
 function receiptText(o,debtAfter){
   const L=[],line='-'.repeat(34);L.push(`${(o.init?'Акт ввода начальных остатков':o.cret?'Накладная на возврат поставщику':o.inv?'Расходная накладная':TYPES[o.type].doc).toUpperCase()} № ${docNo(o)}`);L.push(dt(o.at));
@@ -2983,6 +2984,56 @@ function tcXlsx(o){const d=tcData(o);const X=v=>String(v??'').replace(/[\u0000-\
     ['xl/worksheets/sheet1.xml',sheet],['xl/styles.xml',styles]])}
 async function tcDl(id,f){const o=S.sales.find(x=>x.id===id)||S.inv?.doc;if(!o)return;try{const nm=`Товарный чек ${saleSeq(o)} от ${ds(o.at)}`;if(f==='pdf')await saveFile(nm+'.pdf',tcPdf(o));else await saveFile(nm+'.xlsx',tcXlsx(o))}catch(e){console.error(e);toast('Не удалось подготовить файл')}}
 
+/* ---------- Заказы с сайта bestcomp.kg (siteorders) ---------- */
+const sordNo=o=>'С-'+String(o.id||'').slice(-5).toUpperCase();
+const SORD_ST={new:['low','Новый'],work:['t-move','В работе'],done:['ok','Выполнен'],cancel:['t-dis','Отменён']};
+const sordK=n=>String(n||'').toLowerCase().replace(/\s+/g,' ').trim();
+function sordProd(n){if(S._sordIx?.src!==S.prod){const m=new Map();for(const p of S.prod){const k=sordK(p.name);if(!k)continue;const o=m.get(k);if(!o||(o.archived&&!p.archived))m.set(k,p)}S._sordIx={src:S.prod,m}}return S._sordIx.m.get(sordK(n))||null}
+function sordPl(n){const k=sordK(n);let best=null;for(const l of (S.pll||[])){const rows=S.plr?.[l.id]?.rows;const rate=calcRate(l);if(!rows||!(rate>0))continue;for(const r of rows)if(r.nl.replace(/\s+/g,' ').trim()===k){const v=num(r.p)*rate;if(!best||v<best.p)best={p:v,l:l.name||l.supp||'прайс'}}}return best}
+const sordWa=ph=>{let d=String(ph||'').replace(/\D/g,'');if(d.length===10&&d[0]==='0')d='996'+d.slice(1);else if(d.length===9)d='996'+d;return d};
+const sordList=()=>can('sell')?(S.siteOrd||[]):[];
+function vSiteOrd(){const L=sordList();const f=S.sordF||'act';const cnt=k=>L.filter(o=>k==='act'?o.st==='new'||o.st==='work':k==='all'||o.st===k).length;
+  if(can('calc'))calcLoad();
+  const show=L.filter(o=>f==='all'||(f==='act'?o.st==='new'||o.st==='work':o.st===f)).slice(0,200);
+  return `<section class="pane"><div class="pane-h"><h2>Заказы с сайта</h2><div class="seg" role="group">${[['act','Активные'],['done','Выполненные'],['cancel','Отменённые'],['all','Все']].map(([k,v])=>`<button data-act="sord-f" data-v="${k}" aria-pressed="${f===k}">${v} <span class="muted">${cnt(k)}</span></button>`).join('')}</div></div>
+   <p class="muted small" style="margin:0 0 10px">Сюда попадает каждый заказ из корзины на сайте bestcomp.kg (кнопка «Оформить заказ в WhatsApp»): покупатель, телефон и товары. Номер заказа покупатель видит в своём сообщении в WhatsApp. Возьмите заказ в работу, а когда покупатель придёт — нажмите «В кассу»: товары с наших складов встанут в чек, после проведения заказ отметится выполненным.</p>
+   <div class="tbl"><table><thead><tr><th>Заказ</th><th>Дата</th><th>Покупатель</th><th class="num">Позиций</th><th class="num">Сумма</th><th>Статус</th></tr></thead><tbody>${show.map(o=>{const op=S.sordOpen===o.id;const st=SORD_ST[o.st]||SORD_ST.new;
+    return `<tr class="jrow" tabindex="0" data-act="sord-open" data-id="${esc(o.id)}" aria-expanded="${op}"><td class="mono">${sordNo(o)}</td><td>${dt(o.at)}</td><td><b>${esc(o.name||'—')}</b><span class="psku">${esc(o.phone||'')}</span></td><td class="num">${(o.items||[]).length}</td><td class="num">${money(o.total)}</td><td><span class="chip ${st[0]}">${st[1]}</span>${o.byName&&o.st!=='new'?`<span class="psku">${esc(o.byName)}</span>`:''}</td></tr>
+    ${op?`<tr class="jdet"><td colspan="6">${sordDet(o)}</td></tr>`:''}`}).join('')||`<tr><td colspan="6" class="muted">${f==='act'?'Новых заказов с сайта нет.':'Нет заказов'}</td></tr>`}</tbody></table></div></section>`}
+function sordDet(o){const W=saleWhs();const sc=can('cost');const no=sordNo(o);const wa=sordWa(o.phone);
+  const rows=(o.items||[]).map(it=>{const p=sordProd(it.n);let av;
+    if(p){const per=W.map(w=>[w,qty(w.id,p.id)]).filter(x=>x[1]>0);const tot=per.reduce((a,x)=>a+x[1],0);av=tot>0?per.map(([w,q])=>`${esc(reqOf(w.id).shopName||w.name)}: <b>${q3(q)}</b>`).join('<br>')+(tot<num(it.q)?' <span class="chip bad">мало</span>':''):'<span class="debt">нет на складах</span>'}
+    else{const pl=sc?sordPl(it.n):null;av=`<span class="chip">под заказ</span>${pl?`<span class="psku">${esc(pl.l)}: ${money(pl.p)}</span>`:''}`}
+    return `<tr><td>${esc(it.n)}${!p&&it.st?' <span class="psku">на сайте был «в наличии», в программе не найден</span>':''}</td><td class="num">${q3(it.q)}</td><td class="num">${NF.format(num(it.p))}</td><td class="num">${NF.format(r2(num(it.p)*num(it.q)))}</td><td>${av}</td></tr>`}).join('');
+  const msg=encodeURIComponent(`Здравствуйте${o.name?', '+o.name:''}! Это Bestcomp, по вашему заказу ${no} с сайта bestcomp.kg на ${money(o.total)}.`);
+  const b=(act,txt,cls)=>`<button class="btn ${cls??'ghost'}" data-act="${act}" data-id="${esc(o.id)}">${txt}</button>`;
+  return `<div class="row" style="gap:6px 20px;margin:0 0 8px;flex-wrap:wrap">${o.phone?`<span><b>Телефон:</b> <a href="tel:+${esc(wa)}">${esc(o.phone)}</a></span>`:''}${o.byName?`<span><b>Взял в работу:</b> ${esc(o.byName)}${o.workAt?' · '+dt(o.workAt):''}</span>`:''}${o.doneAt?`<span><b>${o.st==='cancel'?'Отменён':'Выполнен'}:</b> ${dt(o.doneAt)}</span>`:''}</div>
+   ${o.comment?`<p style="margin:0 0 8px"><b>Комментарий покупателя:</b> ${esc(o.comment)}</p>`:''}
+   <div class="tbl"><table><thead><tr><th>Товар</th><th class="num">Кол-во</th><th class="num">Цена</th><th class="num">Сумма</th><th>Наличие</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td><b>Итого</b></td><td></td><td></td><td class="num"><b>${NF.format(num(o.total))}</b></td><td></td></tr></tfoot></table></div>
+   <label class="field" style="margin-top:8px"><span>Заметка сотрудников (покупатель её не видит)</span><input data-ch="sord-note" data-id="${esc(o.id)}" value="${esc(o.note||'')}" placeholder="Например: заказали у поставщика, будет в 15:00; клиент придёт после обеда"></label>
+   <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap">
+    ${o.st==='new'?b('sord-work','Взять в работу','')+b('sord-cart','В кассу'):''}
+    ${o.st==='work'?b('sord-cart','В кассу','')+b('sord-done','Выполнен'):''}
+    ${o.st==='new'||o.st==='work'?b('sord-cancel','Отменить'):''}
+    ${o.st==='work'?b('sord-renew','Вернуть в новые'):''}
+    ${o.st==='done'||o.st==='cancel'?b('sord-work','Вернуть в работу'):''}
+    ${o.sale&&S.sales.some(x=>x.id===o.sale)?`<button class="btn ghost" data-act="sord-sale" data-id="${esc(o.sale)}">Продажа по заказу</button>`:''}
+    ${wa?`<a class="btn ghost" href="https://wa.me/${esc(wa)}?text=${msg}" target="_blank" rel="noopener">WhatsApp покупателю</a>`:''}
+    ${S.isOwner||S.role==='admin'?b('sord-del','Удалить','link bad'):''}</div>`}
+async function sordSet(id,st,extra){const me=myStaff()?.label||S.meName||'';const u={st,...(extra||{})};
+  if(st==='work'){u.by=S.uid||null;u.byName=me;u.workAt=now()}if(st==='done'||st==='cancel')u.doneAt=now();if(st==='new'||st==='work'){u.doneAt=firebase.firestore.FieldValue.delete()}
+  const ok=await guard(()=>S.db.collection('siteorders').doc(id).update(u),{work:'Заказ в работе',done:'Заказ выполнен',cancel:'Заказ отменён',new:'Заказ снова в новых'}[st]);
+  if(ok){const o=(S.siteOrd||[]).find(x=>x.id===id);if(o){Object.assign(o,u);if(st==='new'||st==='work')delete o.doneAt}render()}}
+async function sordDel(id){if(!confirm('Удалить заказ с сайта?'))return;if(await guard(()=>S.db.collection('siteorders').doc(id).delete(),'Заказ удалён')){S.siteOrd=(S.siteOrd||[]).filter(x=>x.id!==id);render()}}
+function sordCart(id){const o=(S.siteOrd||[]).find(x=>x.id===id);if(!o)return;if(S.saleEdit){toast('Сначала закончите изменение продажи в кассе');return}
+  if(S.cart.length&&!confirm('В кассе уже есть товары. Добавить к ним товары заказа?'))return;
+  const miss=[],none=[];for(const it of o.items||[]){const p=sordProd(it.n);if(!p){miss.push(it.n);continue}if(!saleWhs().some(w=>qty(w.id,p.id)>0))none.push(p.name);
+    if(p.serial)S.cart.push({p:p.id,q:0,price:String(num(it.p)),disc:'',sn:[]});else S.cart.push({p:p.id,q:String(r3(num(it.q)||1)),price:String(num(it.p)),disc:''})}
+  const no=sordNo(o);S.note=`Заказ с сайта ${no}`+(o.name?': '+o.name:'')+(o.phone?', '+o.phone:'');S.siteFrom={id,no};
+  const ph=String(o.phone||'').replace(/\D/g,'').slice(-9);const c=ph.length===9?visCust().find(c=>String(c.phone||'').replace(/\D/g,'').slice(-9)===ph):null;if(c)S.custSel=c.id;
+  if(o.st==='new')sordSet(id,'work');
+  S.tab='sale';render();window.scrollTo(0,0);
+  toast((miss.length?'Нет в программе (под заказ): '+miss.join(', ')+'. ':'')+(none.length?'Нет на складах: '+none.join(', ')+'. ':'')+(c?'Покупатель найден по телефону: '+c.name:'Выберите покупателя')+(S.cart.some(l=>S.P[l.p]?.serial&&!(l.sn||[]).length)?', выберите серийные номера':''))}
 /* ---------- счёт на оплату ---------- */
 const billWords=v=>{v=r2(Math.abs(v));const s=Math.floor(v),t=Math.round((v-s)*100);const w=numWords(s);return w.charAt(0).toUpperCase()+w.slice(1)+' сом '+String(t).padStart(2,'0')+' тыйын'};
 const MONG=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
@@ -3928,7 +3979,7 @@ cret:t=>cretForm(t.dataset.s,t.dataset.p),
   'acc-save':()=>{const accounts=S.accEdit.map(a=>({id:a.id,name:(a.name||'').trim()||'Счёт'}));const payAcc={};for(const k of Object.keys(PAY))payAcc[k]=$('#pa-'+k).value;guard(()=>S.db.doc('settings/main').set({...S.set,accounts,payAcc}),'Счета сохранены','owner').then(ok=>{if(ok)closeModal(true)})},
   'talon-draft-dl':()=>{if(S.draftTalon)saveFile('Гарантийный талон (до продажи).html',printDoc('Гарантийный талон',talonBody(S.draftTalon,true)))},
   'cart-rm':t=>{S.cart.splice(+t.dataset.i,1);$('#cart').innerHTML=cartHtml();updCart();const g=$('#saleGrid');if(g)g.innerHTML=saleTiles()},
-  'cart-clear':()=>{S.cart=[];S.cDisc='';$('#cart').innerHTML=cartHtml();const g=$('#saleGrid');if(g)g.innerHTML=saleTiles()},
+  'cart-clear':()=>{S.cart=[];S.cDisc='';S.siteFrom=null;$('#cart').innerHTML=cartHtml();const g=$('#saleGrid');if(g)g.innerHTML=saleTiles()},
   cdisct:t=>{S.cDiscT=t.dataset.v;document.querySelectorAll('[data-act="cdisct"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.cDiscT));updCart()},
   pay:t=>{S.pay=t.dataset.v;document.querySelectorAll('[data-act="pay"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.pay));const bx=$('#payAccBox');if(bx)bx.innerHTML=accBox(S.pay,'cartAcc',S.pay==='tumar'?tumAcc():S.payAcc,'Куда поступит оплата');updCart()},
   'tum-cfg':()=>tumCfgForm(),'tum-cfg-save':()=>tumCfgSave(),
@@ -3970,6 +4021,12 @@ useadv:()=>{const c=calcCart();const d=debtOf(S.custSel);S.debtOn=true;S.paidNow
 'inv-dl':t=>invDl(t.dataset.f),
 'tc-dl':t=>tcDl(t.dataset.id,t.dataset.f),
 'bill-open':t=>billForm(t.dataset.src),
+'sord-f':t=>{S.sordF=t.dataset.v;render()},
+'sord-open':t=>{if(window.getSelection()?.toString())return;S.sordOpen=S.sordOpen===t.dataset.id?null:t.dataset.id;render()},
+'sord-work':t=>sordSet(t.dataset.id,'work'),'sord-done':t=>sordSet(t.dataset.id,'done'),'sord-renew':t=>sordSet(t.dataset.id,'new'),
+'sord-cancel':t=>{const r=prompt('Причина отмены (необязательно):','');if(r===null)return;sordSet(t.dataset.id,'cancel',r.trim()?{cancelWhy:r.trim().slice(0,200),note:((S.siteOrd||[]).find(x=>x.id===t.dataset.id)?.note?(S.siteOrd.find(x=>x.id===t.dataset.id).note+'; '):'')+'Отмена: '+r.trim().slice(0,200)}:{})},
+'sord-del':t=>sordDel(t.dataset.id),'sord-cart':t=>sordCart(t.dataset.id),
+'sord-sale':t=>{S.tab='journal';S.jOpen=t.dataset.id;render()},
 'bill-dl':t=>billDl(t.dataset.f),
 'inv-rm':t=>{S.inv.items.splice(+t.dataset.i,1);render()},
 'inv-add':t=>{const p=S.P[t.dataset.id];const v=S.inv;if(!p||!v)return;if(invAvail(p.id)<=0){toast('Этого товара нет на выбранном складе');return}
@@ -4164,7 +4221,7 @@ opdlv:t=>{S.op.dlv=t.value;updOp()},
   retamt:t=>{S.retCtx.amtEdited=true},
   snf:t=>{S.snF=t.value;const c=S.snCtx;const l=snLine();$('#snList').innerHTML=snListHtml(snWh(c),l.p)},
 };
-const CH={
+const CH={'sord-note':t=>{const v=t.value.trim().slice(0,500);S.db.collection('siteorders').doc(t.dataset.id).update({note:v}).then(()=>{const o=(S.siteOrd||[]).find(x=>x.id===t.dataset.id);if(o)o.note=v;toast('Заметка сохранена')}).catch(()=>toast('Не удалось сохранить заметку'))},
   'calc-file':t=>calcFile(t),'pcw-file':t=>pcWebFiles(t),calcown:t=>{calcState().own=t.checked;calcSave();render()},calckpp:t=>{calcState().kpp=t.checked;calcSave()},calckpwh:t=>{calcState().kpWh=t.value;calcSave()},calcownwh:t=>{const c=calcState();const A=calcAllowWh().map(w=>w.id);let cur=calcWhs().map(w=>w.id);cur=t.checked?[...new Set([...cur,t.value])]:cur.filter(x=>x!==t.value);if(!cur.length){t.checked=true;toast('Оставьте хотя бы один склад');return}c.ownWh=cur.length===A.length?[]:cur;calcSave();S.calcQ&&Object.keys(S.calcQ).forEach(i=>{const e=$('#calcr'+i);if(e&&typeof calcResHtml==='function')e.innerHTML=calcResHtml(+i)})},calcround:t=>{calcState().round=t.value;calcUpd()},
   'cu-cur':t=>{S.cup.supp=$('#cuSupp').value;S.cup.rate=$('#cuRate')?.value||S.cup.rate;S.cup.cur=t.value;calcUpRender()},'cu-n':t=>{S.cup.supp=$('#cuSupp').value;S.cup.rate=$('#cuRate')?.value||S.cup.rate;S.cup.C.n=+t.value;calcUpRender()},'cu-p':t=>{S.cup.supp=$('#cuSupp').value;S.cup.rate=$('#cuRate')?.value||S.cup.rate;S.cup.C.p=+t.value;calcUpRender()},
   saleg:t=>{S.saleG=t.value;$('#saleGrid').innerHTML=saleTiles()},
@@ -4275,6 +4332,9 @@ document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const id=e.tar
   if(S.role==='admin'){sub('costs','costsL',()=>0);sub('opcosts','opcL',()=>0);sub('suppliers','supp',byName);sub('suppays','spays',(a,b)=>(b.at||'').localeCompare(a.at||''));sub('money','moneyL',(a,b)=>(b.at||'').localeCompare(a.at||''));sub('pos','posL',(a,b)=>(b.at||'').localeCompare(a.at||''))}
   if(S.isOwner||S.role==='admin'||S.role==='seller')db.collection('optorders').onSnapshot(s=>{const was=new Set((S.optOrd||[]).filter(o=>o.st==='new').map(o=>o.id));S.optOrd=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.at||'').localeCompare(a.at||''));
     const fresh=S.optOrd.filter(o=>o.st==='new'&&!was.has(o.id));if(S.optOrdInit&&fresh.length&&ordVis())toast(`Новый заказ дилера: ${fresh[0].name||''} на ${money(fresh[0].total)}`);S.optOrdInit=true;if($('#modal').hidden&&!typing())scheduleRender()},()=>{});
+  if(S.isOwner||S.role==='admin'||S.role==='seller')db.collection('siteorders').onSnapshot(s=>{const was=new Set((S.siteOrd||[]).filter(o=>o.st==='new').map(o=>o.id));
+    S.siteOrd=s.docs.map(d=>{const x=d.data({serverTimestamps:'estimate'});const at=x.at&&x.at.toDate?x.at.toDate().toISOString():(typeof x.at==='string'?x.at:now());return{id:d.id,...x,at}}).sort((a,b)=>(b.at||'').localeCompare(a.at||''));
+    const fresh=S.siteOrd.filter(o=>o.st==='new'&&!was.has(o.id));if(S.siteOrdInit&&fresh.length&&can('sell')){toast(`Новый заказ с сайта: ${fresh[0].name||fresh[0].phone||''} на ${money(fresh[0].total)}`);try{navigator.vibrate?.(200)}catch(e){}}S.siteOrdInit=true;if($('#modal').hidden&&!typing())scheduleRender()},()=>{});
   if(S.isOwner){setTimeout(()=>{try{optAutoCheck()}catch(e){}},9000);setInterval(()=>{try{optAutoCheck()}catch(e){}},1800e3)}
   db.doc('settings/floor').onSnapshot(s=>{S.floor=s.exists?s.data():null},()=>{});
   if(!S.isOwner&&S.uid)db.doc('commpub/'+S.uid).onSnapshot(s=>{S.myComm=s.exists?s.data():null;if($('#modal').hidden&&!typing())scheduleRender()},()=>{});
