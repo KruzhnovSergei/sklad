@@ -264,7 +264,7 @@ label.sn input{width:auto}
     <div class="side-foot">
       <label class="field" for="curWh"><span>Склад по умолчанию</span><select id="curWh" data-ch="curwh"></select></label>
       <span class="who" id="who"></span>
-      <span class="muted" style="font-size:11px">Версия от 09.12.2026 14:46</span>
+      <span class="muted" style="font-size:11px">Версия от 09.12.2026 14:52</span>
     </div>
   </aside>
   <div class="main">
@@ -2908,7 +2908,8 @@ async function saveInv(){const v=S.inv,err=$('#invErr');err.textContent='';
   else{ref=S.db.collection('sales').doc();const full={...d,inv:true,by:S.uid||null};ok=await guard(()=>ref.set(full),'Накладная проведена','sell');if(ok&&!S.sales.some(x=>x.id===ref.id))S.sales.push({id:ref.id,...full})}
   if(!ok)return;if(v.fromOrd&&!v.id){const oid=v.fromOrd;S.db.collection('optorders').doc(oid).update({st:'done',inv:ref.id,doneAt:now()}).catch(()=>{});const x=(S.optOrd||[]).find(y=>y.id===oid);if(x){x.st='done';x.inv=ref.id}}
   derive();const o=S.sales.find(x=>x.id===ref.id);S.inv=o?invFromDoc(o):null;render()}
-function invDocSpec(o){const s=reqOf(o.wh);const rows=(o.items||[]).map((it,i)=>({cells:[i+1,pname(it.p),num(it.q),unit(it.p),num(it.price),num(it.disc)?NF.format(num(it.disc))+'%':'',num(it.sum)],note:(it.sn||[]).length?'S/N: '+it.sn.join(', '):''}));
+function invPartsNote(o,it){const ps=itemParts(o,it);if(!ps||!ps.length)return '';return 'В составе:\n'+ps.map(x=>'• '+pname(x.p)+(num(x.q)>1?' × '+q3(x.q):'')+((x.sn||[]).length?' (S/N: '+x.sn.join(', ')+')':'')).join('\n')}
+function invDocSpec(o){const s=reqOf(o.wh);const rows=(o.items||[]).map((it,i)=>({cells:[i+1,pname(it.p),num(it.q),unit(it.p),num(it.price),num(it.disc)?NF.format(num(it.disc))+'%':'',num(it.sum)],note:[(it.sn||[]).length?'S/N: '+it.sn.join(', '):'',invPartsNote(o,it)].filter(Boolean).join('\n')}));
   const tq=(o.items||[]).reduce((a,i)=>a+num(i.q),0);rows.push({bold:true,cells:['','Итого',tq,'','','',num(o.total)]});const paid=num(o.paid??o.total);
   return{title:`РАСХОДНАЯ НАКЛАДНАЯ № ${docNo(o)}`,sheet:'Накладная',shop:[s.shopName||'Магазин',[s.legalName,s.inn?'ИНН '+s.inn:''].filter(Boolean).join(', '),s.shopAddr||'',s.shopPhone?'Тел.: '+s.shopPhone:''].filter(Boolean),
    sub:[`от ${ds(o.at)}`,`Покупатель: ${o.cust?cname(o.cust):'—'} · Склад: ${wname(o.wh)}`],
