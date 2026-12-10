@@ -264,7 +264,7 @@ label.sn input{width:auto}
     <div class="side-foot">
       <label class="field" for="curWh"><span>Склад по умолчанию</span><select id="curWh" data-ch="curwh"></select></label>
       <span class="who" id="who"></span>
-      <span class="muted" style="font-size:11px">Версия от 09.12.2026 15:07</span>
+      <span class="muted" style="font-size:11px">Версия от 11.12.2026 02:52</span>
     </div>
   </aside>
   <div class="main">
@@ -304,7 +304,9 @@ function tumFee(amt){const c=tumCfg();const a=r2(num(amt)*c.fee/100),v=r2(a*c.va
 const bfee=o=>o&&o.type==='sale'?num(o.bfee):0;
 const ifee=(o,k)=>{const f=bfee(o);if(!f)return 0;const T=(o.items||[]).reduce((s,i)=>s+isum(i),0);return T?f*isum(o.items[k])/T:0};
 function tumAcc(){const c=tumCfg();const L=accList();return L.some(a=>a.id===c.acc)?c.acc:(L.find(a=>/бакай/i.test(a.name))||L.find(a=>a.id!=='cash')||L[0]).id}
-function tumDue(){return r2(S.sales.reduce((a,o)=>a+bfee(o),0)-S.moneyL.filter(m=>m.kind==='bank').reduce((a,m)=>a+num(m.amount),0))}
+// bankadj — разница между учётом и тем, что банк реально удержал: +X банк взял меньше (в нашу пользу), −X взял больше
+const tumAdj=rg=>S.moneyL.filter(m=>m.kind==='bankadj'&&(!rg||inR(m,rg))).reduce((a,m)=>a+num(m.amount),0);
+function tumDue(){return r2(S.sales.reduce((a,o)=>a+bfee(o),0)-S.moneyL.filter(m=>m.kind==='bank').reduce((a,m)=>a+num(m.amount),0)-tumAdj())}
 function tumHtml(total){const c=tumCfg();const F=tumFee(total);const pc=x=>NF.format(x)+'%';
   return `<div class="infobox small"><b>Рассрочка «Тумар»: банк удержит ${money(F.t)}</b><br>комиссия ${pc(c.fee)} — ${money(F.a)} · НДС ${pc(c.vat)} — ${money(F.v)} · НсП ${pc(c.nsp)} — ${money(F.n)}<br>Вам останется <b>${money(r2(total-F.t))}</b>. Доля банка не входит в прибыль; её оплата банку — не расход.${S.isOwner?' <button class="btn link" data-act="tum-cfg" style="padding:0 4px">Проценты</button>':''}</div>`}
 /* ---------- товар инвесторов (например, жены): её деньги в части прихода, её прибыль с продажи этих штук ----------
@@ -1293,6 +1295,7 @@ function moneyEvents(){const E=[];const push=(o,acc,amt,label,desc,x)=>E.push({a
     else if(o.kind==='move'){push(o,o.acc,-num(o.amount),'Перевод',`в «${accName(o.to)}»`+(o.note?' · '+o.note:''),{own:1,mv:1});push(o,o.to,num(o.amount),'Перевод',`из «${accName(o.acc)}»`+(o.note?' · '+o.note:''),{own:1,mv:1})}
     else if(o.kind==='set')push(o,o.acc,0,'Пересчёт остатка',o.note||'',{own:1,set:num(o.amount)})
     else if(o.kind==='bank')push(o,o.acc,-num(o.amount),'Оплата банку за «Тумар»',o.note||'',{own:1})
+    else if(o.kind==='bankadj')push(o,o.acc,0,'Разница с банком по «Тумар»',(num(o.amount)>0?`банк удержал меньше на ${money(o.amount)} — в прибыль`:`банк удержал больше на ${money(-num(o.amount))} — в расход`)+(o.note?' · '+o.note:''),{own:1})
     else if(o.kind==='ivpay')push(o,o.acc,-num(o.amount),'Выплата: '+ivName(o.w),o.note||'',{own:1})}
   E.sort((a,b)=>(a.at||'').localeCompare(b.at||''));const bal={};for(const e of E){const b=bal[e.acc]||0;if(e.set!=null){e.amt=r2(e.set-b);bal[e.acc]=e.set}else bal[e.acc]=r2(b+e.amt);e.bal=bal[e.acc]}return{E,bal}}
 function periodBar(){const {from,to}=range();const per=[['today','Сегодня'],['7','7 дней'],['30','30 дней'],['month','Этот месяц'],['prev','Прошлый месяц'],['all','Всё время'],['custom','Выбрать даты']];
@@ -1324,7 +1327,7 @@ function moneyForm(kind,pr){pr=pr||{};S.mfPre=pr;const accs=accList();const {bal
   ${kind==='out'&&!ED?`<label class="field" style="flex:none"><span>Кому (если деньги выданы клиенту или поставщику — у него появится долг)</span><select id="mfWho" data-ch="mfwho"><option value="">— Обычный расход (зарплата, аренда, налоги…)</option>${can('payments')&&S.cust.length?`<optgroup label="Покупатели">${[...S.cust].sort((a,b)=>(a.name||'').localeCompare(b.name||'','ru')).map(c=>{const d=debtOf(c.id);return `<option value="c:${esc(c.id)}">${esc(c.name)}${d>0.004?' · долг '+NF.format(d):d<-0.004?' · предоплата '+NF.format(-d):''}</option>`}).join('')}</optgroup>`:''}${can('suppliers')&&S.supp.length?`<optgroup label="Поставщики">${[...S.supp].sort((a,b)=>(a.name||'').localeCompare(b.name||'','ru')).map(x=>{const d=supDebtOf(x.id);return `<option value="s:${esc(x.id)}">${esc(x.name)}${d>0.004?' · наш долг '+NF.format(d):d<-0.004?' · должен нам '+NF.format(-d):''}</option>`}).join('')}</optgroup>`:''}</select></label>`:''}
   ${kind==='in'&&!ED&&can('payments')?`<label class="field" style="flex:none"><span>От кого (покупатель — предоплата или оплата долга; поставщик — возврат денег)</span><select id="mfCust"><option value="">— Не от покупателя (обычный приход денег)</option>${[...S.cust].sort((a,b)=>(a.name||'').localeCompare(b.name||'','ru')).map(c=>{const d=debtOf(c.id);return `<option value="${esc(c.id)}">${esc(c.name)}${d>0.004?' · долг '+NF.format(d):d<-0.004?' · предоплата '+NF.format(-d):''}</option>`}).join('')}${can('suppliers')&&S.supp.length?`<optgroup label="Поставщики">${[...S.supp].sort((a,b)=>(a.name||'').localeCompare(b.name||'','ru')).map(x=>{const d=supDebtOf(x.id);return `<option value="s:${esc(x.id)}">${esc(x.name)}${d<-0.004?' · должен нам '+NF.format(-d):d>0.004?' · наш долг '+NF.format(d):''}</option>`}).join('')}</optgroup>`:''}</select></label>`:''}
   ${kind==='out'&&S.staffL.some(x=>num(x.pct)>0)?`<label class="field" style="flex:none"><span>Сотрудник — если это выплата процента от маржи</span><select id="mfStaff"><option value="">— Не выплата процента</option>${S.staffL.filter(x=>num(x.pct)>0||x.id===pr.staff).map(x=>`<option value="${esc(x.id)}"${x.id===pr.staff?' selected':''}>${esc(x.label||x.name||'Сотрудник')}</option>`).join('')}</select></label>`:''}
-  ${kind==='bank'?`<p class="muted small">По учёту банку причитается за рассрочку «Тумар»: <b>${money(tumDue())}</b>${pr.edit?' (с учётом этой оплаты — '+money(tumDue()+num(pr.amount))+')':''}. Эта оплата не считается расходом и не уменьшает прибыль — доля банка уже вычтена из прибыли в момент продажи.</p>`:''}
+  ${kind==='bank'?`<p class="muted small">По учёту банку причитается за рассрочку «Тумар»: <b>${money(tumDue())}</b>${pr.edit?' (с учётом этой оплаты — '+money(tumDue()+num(pr.amount))+')':''}. Эта оплата не считается расходом и не уменьшает прибыль — доля банка уже вычтена из прибыли в момент продажи.</p>${!pr.edit?`<label class="check"><input type="checkbox" id="mfTumFix"> Это всё, что банк фактически удержал — закрыть разницу с учётом</label><p class="muted small" style="margin-top:-4px">Если банк взял на несколько сомов меньше (или больше), впишите в «Сумму» фактическую сумму и поставьте галочку: остаток долга банку обнулится, а разница пойдёт в прибыль (если банк взял больше — уменьшит прибыль).</p>`:''}`:''}
   ${kind==='ivpay'?`<label class="field" style="flex:none"><span>Кому</span><select id="mfIv">${ivList().map(x=>`<option value="${esc(x.id)}"${x.id===pr.w?' selected':''}>${esc(x.name)}${S.iv?.by?.[x.id]?' · к выплате '+NF.format(r2(S.iv.by[x.id].owed-ivPaid(x.id))):''}</option>`).join('')}</select></label><p class="muted small">Возврат вложений и прибыли за проданный товар или аванс: если выдать больше, чем «к выплате», разница станет его долгом вам и вычтется из будущих продаж. Не расход и не уменьшает вашу прибыль — эта прибыль уже не входит в вашу.</p>`:''}
   <input id="mfNote" value="${esc(pr.note||'')}" placeholder=""${kind==='in'?'Откуда деньги: внесение владельцем, займ…':kind==='move'?'Например: сдача выручки в банк':kind==='set'?'Например: начальный остаток, пересчёт в конце дня':'Комментарий'}">
   <div class="err" id="mfErr"></div>
@@ -1368,7 +1371,9 @@ async function saveMoney(kind){const err=$('#mfErr');const amt=r2(num($('#mfAmt'
   if(kind==='out')d.cat=$('#mfCat').value.trim()||'Прочее';
   if(kind==='ivpay')d.w=$('#mfIv')?.value||pr.w||null;
   if(pr.edit){const old=S.moneyL.find(x=>x.id===pr.edit);d.by=old?.by??d.by;d.edited={at:now(),by:S.uid||null};if(await guard(()=>S.db.doc('money/'+pr.edit).set(d),'Изменения сохранены','money')){closeModal(true);const i=S.moneyL.findIndex(x=>x.id===pr.edit);if(i>=0)S.moneyL[i]={id:pr.edit,...d};render()}return}
-  const ref=S.db.collection('money').doc();if(await guard(()=>ref.set(d),'Сохранено','money')){closeModal(true);if(!S.moneyL.some(x=>x.id===ref.id))S.moneyL.push({id:ref.id,...d});render()}}
+  const fx=kind==='bank'&&$('#mfTumFix')?.checked?r2(tumDue()-amt):0;
+  const ref=S.db.collection('money').doc();const ref2=Math.abs(fx)>0.004?S.db.collection('money').doc():null;const d2=ref2?{kind:'bankadj',at,acc,amount:fx,note:'',by:S.uid||null}:null;
+  if(await guard(async()=>{await ref.set(d);if(ref2)await ref2.set(d2)},ref2?(fx>0?`Оплата сохранена, разница ${money(fx)} — в прибыль`:`Оплата сохранена, перерасход ${money(-fx)} — в расход`):'Сохранено','money')){closeModal(true);if(!S.moneyL.some(x=>x.id===ref.id))S.moneyL.push({id:ref.id,...d});if(ref2&&!S.moneyL.some(x=>x.id===ref2.id))S.moneyL.push({id:ref2.id,...d2});render()}}
 function accForm(){const accs=accList().map(a=>({...a}));S.accEdit=accs;const pa={cash:accOf('cash'),qr:accOf('qr'),transfer:accOf('transfer')};
   openModal(`<h2>Счета и способы оплаты</h2><div class="stack" style="gap:8px" id="accRows">${accRowsHtml()}</div><button class="btn ghost" data-act="acc-add" style="align-self:flex-start">+ Добавить счёт</button>
   <h3 style="font-size:14px">Куда поступают деньги</h3>${Object.entries(PAY).map(([k,v])=>`<label class="row" style="gap:8px"><span style="min-width:120px">${v}</span><select id="pa-${k}" style="flex:1">${accs.map(a=>`<option value="${esc(a.id)}"${a.id===pa[k]?' selected':''}>${esc(a.name)}</option>`).join('')}</select></label>`).join('')}
@@ -1379,7 +1384,7 @@ const accRowsHtml=()=>S.accEdit.map((a,i)=>`<label class="field"><span>${a.id===
 /* ---------- расходы и прибыль ---------- */
 function calcPL(rg){let rev=0,cogs=0,fee=0,ivp=0,loss=0;for(const o of S.all){if(!inR(o,rg))continue;const dc=(o.items||[]).reduce((a,i,k)=>a+num(i.q)*icost(o,k),0);
     if(o.type==='sale'){rev+=num(o.total);cogs+=dc;fee+=bfee(o);ivp+=num(S.iv?.doc?.[o.id])}else if(o.type==='ret'){rev-=num(o.total);if(o.restock)cogs-=dc}else if(o.type==='wx')cogs+=dc-num(S.wxBk?.[o.id]);else if(o.type==='off'&&!o.cret)loss+=dc;else if(o.type==='rmar')loss+=num(S.rmaL?.[o.id])}
-  const exp=S.moneyL.filter(m=>m.kind==='out'&&inR(m,rg)).reduce((a,m)=>a+num(m.amount),0);return{rev,cogs,fee,ivp,loss,gross:rev-cogs-fee-ivp-loss,exp,net:rev-cogs-fee-ivp-loss-exp}}
+  fee-=tumAdj(rg);const exp=S.moneyL.filter(m=>m.kind==='out'&&inR(m,rg)).reduce((a,m)=>a+num(m.amount),0);return{rev,cogs,fee,ivp,loss,gross:rev-cogs-fee-ivp-loss,exp,net:rev-cogs-fee-ivp-loss-exp}}
 const ymKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
 const monthName=d=>d.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
 function regList(){return S.set.regular||[]}
@@ -4038,7 +4043,7 @@ cret:t=>cretForm(t.dataset.s,t.dataset.p),
   'reg-new':()=>regForm(null),'reg-edit':t=>regForm(t.dataset.id),'reg-save':()=>saveReg(false),'reg-del':()=>saveReg(true),
   'reg-post':t=>{const r=regList().find(x=>x.id===t.dataset.id);if(r)moneyForm('out',{cat:r.cat,amount:r.amount,acc:r.acc,note:r.note,reg:r.id,month:ymKey(new Date())})},
   'm-save':t=>saveMoney(t.dataset.v),'mx-edit':t=>mxForm(t.dataset.id),'mx-save':()=>mxSave(),'mx-del':()=>mxDel(),
-  'm-edit':t=>{const m=S.moneyL.find(x=>x.id===t.dataset.id);if(!m)return;if(!can('money')){toast('Нет прав');return}moneyForm(m.kind,{edit:m.id,acc:m.acc,amount:m.amount,cat:m.cat,note:m.note,to:m.to,at:m.at,reg:m.reg,month:m.month,staff:m.staff,per:m.per})},
+  'm-edit':t=>{const m=S.moneyL.find(x=>x.id===t.dataset.id);if(!m)return;if(m.kind==='bankadj'){toast('Разницу нельзя изменить — удалите её и проведите оплату банку заново с галочкой');return}if(!can('money')){toast('Нет прав');return}moneyForm(m.kind,{edit:m.id,acc:m.acc,amount:m.amount,cat:m.cat,note:m.note,to:m.to,at:m.at,reg:m.reg,month:m.month,staff:m.staff,per:m.per})},
   'm-del':t=>{S.mDel=t.dataset.id;render()},'m-del-no':()=>{S.mDel=null;render()},
   'm-del-yes':async t=>{if(await guard(()=>S.db.collection('money').doc(t.dataset.id).delete(),'Операция удалена','money')){S.mDel=null}},
   'm-acc':accForm,
