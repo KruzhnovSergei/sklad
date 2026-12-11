@@ -2191,7 +2191,7 @@ function bankRowsHtml(){if(!S.bankEdit)S.bankEdit=bankList().map(b=>({...b}));if
 function vSettings(){
   const pend=S.seenL.filter(x=>!S.ST[x.id]).sort((a,b)=>(b.at||'').localeCompare(a.at||''));
   const st=[...S.staffL].sort((a,b)=>(a.off?1:0)-(b.off?1:0)||(a.label||'').localeCompare(b.label||'','ru'));
-  return `<div class="stack">${noteHtml()}
+  return `<div class="stack">${noteHtml()}${clsHtml()}
   <section class="pane"><div class="pane-h"><h2>Сотрудники</h2><div class="row" style="gap:8px"><button class="btn ghost" data-act="st-test" title="Сотрудник без входа — чтобы посмотреть программу его глазами">Тестовый сотрудник</button><button class="btn" data-act="st-new">Добавить сотрудника</button></div></div>
    <div class="infobox" style="margin-bottom:12px"><b>Как подключить сотрудника</b><ol class="steps" style="margin-top:6px">${SRV()?`<li>Отправьте сотруднику адрес программы: <b>${esc(location.origin+location.pathname)}</b>. Он входит через свой Google-аккаунт.</li><li>После входа он появится ниже в списке «Ожидают подтверждения».</li><li>Назначьте должность и права. Кнопка «Отключить» сразу закрывает ему доступ к данным.</li>`:`<li>В меню «Поделиться» этой страницы дайте человеку доступ: «Участник» для продавца или «Редактор», если ему нужны приход, товары, поставщики или себестоимость.</li><li>Сотрудник открывает ссылку и появляется ниже в списке «Ожидают подтверждения». Можно и заранее найти его по имени кнопкой «Добавить сотрудника».</li><li>Назначьте должность и права. Полностью закрыть доступ можно только в меню «Поделиться».</li>`}</ol></div>
    ${pend.length?`<h3 style="font-size:14px;margin:4px 0 8px">Ожидают подтверждения</h3><div class="tbl" style="margin-bottom:14px"><table><tbody>${pend.map(x=>`<tr><td><span class="pname" data-uid="${esc(x.id)}" data-fb="Новый сотрудник">…</span><span class="psku">${SRV()?esc(x.email||''):`доступ «${lvlName(x.lvl)}»`} · заходил ${dt(x.at)}</span></td><td style="white-space:nowrap;text-align:right"><button class="btn ghost" data-act="st-quick" data-id="${esc(x.id)}">Принять как продавца</button> <button class="btn link" data-act="st-edit" data-id="${esc(x.id)}">Настроить права</button></td></tr>`).join('')}</tbody></table></div>`:''}
@@ -3409,6 +3409,55 @@ function noteHtml(){if(!S.isOwner)return '';noteLoad();const n=S.siteNote||{};co
    <p class="muted small" style="margin-top:8px">${on?`Сейчас на сайте: «${esc(n.text)}»${n.until?` — до ${esc(ds(n.until))} включительно`:' — без срока, пока не уберёте'}.`:n.text?'Срок объявления прошёл, на сайте его уже нет.':'Сейчас объявления на сайте нет.'}</p></section>`}
 async function noteSave(del){if(!S.isOwner||!S.db)return;const text=del?'':($('#noteTx')?.value||'').trim().slice(0,300);const until=del?'':($('#noteTo')?.value||'');
   await guard(async()=>{if(!text)await S.db.doc('sitecat/notice').delete();else await S.db.doc('sitecat/notice').set({text,until,at:now()})},text?'Объявление на сайте сохранено':'Объявление убрано с сайта','owner')}
+/* ---------- Разделы товаров на сайте: проверка и правка сортировки бота (sitecat/clsfix) ----------
+   Бот сайта (bestcomp/build/classify.mjs) раскладывает товары по разделам; здесь владелец правит спорные.
+   Правки хранятся в sitecat/clsfix {f:{ключ товара: код раздела}} и главнее бота. Категории самой программы не меняются. */
+function clsHtml(){if(!S.isOwner)return '';
+  return `<section class="pane"><div class="pane-h"><h2>Разделы товаров на сайте</h2><button class="btn" data-act="cls-open">Проверить разделы</button></div>
+   <p class="muted small">Бот раскладывает товары сайта по разделам: кулеры отдельно от вентиляторов, флешки отдельно от SSD и т.п. Здесь можно посмотреть спорные позиции и поправить раздел. Ваша правка главнее бота и появится на сайте при следующем обновлении (обычно в течение часа). Категории в самой программе не меняются.</p></section>`}
+const CLS_URL='https://bestcomp.kg/data/cls.json';
+async function clsKey(raw){const b=new Uint8Array(await crypto.subtle.digest('SHA-1',new TextEncoder().encode(String(raw))));let s='';for(const c of b)s+=String.fromCharCode(c);return btoa(s).replace(/[^a-z0-9]/gi,'').toLowerCase().slice(0,6).padEnd(6,'0')}
+async function clsOpen(){if(!S.isOwner||!S.db)return;
+  let ov=document.getElementById('clsOv');
+  if(!ov){ov=document.createElement('div');ov.id='clsOv';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
+    ov.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.5);display:flex;justify-content:center;align-items:flex-start;padding:3vh 10px';
+    ov.innerHTML=`<div style="background:#fff;color:#14161A;border-radius:14px;width:min(1000px,100%);max-height:94vh;display:flex;flex-direction:column;overflow:hidden;font-size:15px">
+      <div style="display:flex;align-items:center;gap:10px;padding:14px 16px;background:#14161A;color:#fff"><b style="flex:1;font-size:17px">Разделы товаров на сайте</b><button id="clsX" class="btn ghost" style="color:#fff;border-color:#555">Закрыть</button></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px 4px">
+        <input id="clsQ" type="search" placeholder="Поиск по названию" style="flex:1 1 220px;min-height:40px;padding:0 10px;border:1px solid #ccc;border-radius:8px;font-size:15px">
+        <select id="clsF" style="min-height:40px;border:1px solid #ccc;border-radius:8px;padding:0 8px;font-size:15px"><option value="low">Спорные (бот не уверен)</option><option value="all">Все товары</option><option value="none">Без раздела</option><option value="hand">Исправленные вручную</option></select>
+        <select id="clsC" style="min-height:40px;border:1px solid #ccc;border-radius:8px;padding:0 8px;font-size:15px;max-width:260px"></select></div>
+      <div id="clsInfo" style="padding:4px 16px;color:#666;font-size:13px">Загружаю…</div>
+      <div id="clsL" style="overflow:auto;padding:8px 16px 16px;display:flex;flex-direction:column;gap:6px"></div></div>`;
+    document.body.appendChild(ov);
+    const close=()=>{ov.remove();S.cls=null};
+    ov.querySelector('#clsX').onclick=close;ov.addEventListener('click',e=>{if(e.target===ov)close()});
+    let t;ov.querySelector('#clsQ').oninput=()=>{clearTimeout(t);t=setTimeout(clsList,150)};
+    ov.querySelector('#clsF').onchange=clsList;ov.querySelector('#clsC').onchange=clsList;
+    ov.querySelector('#clsL').addEventListener('change',e=>{const sel=e.target.closest('select[data-k]');if(sel)clsSet(sel.dataset.k,sel.value,sel)});}
+  try{
+    const [cls,fx,meta]=await Promise.all([fetch(CLS_URL,{cache:'no-cache'}).then(r=>r.json()),S.db.doc('sitecat/clsfix').get(),S.db.doc('sitecat/meta').get()]);
+    const m=meta.data()||{},parts=await Promise.all(Array.from({length:m.chunks||0},(_,k)=>S.db.doc('sitecat/c'+k).get()));
+    const fix=(fx.exists&&fx.data().f)||{},low=new Set(cls.l||[]),hand=new Set(cls.h||[]),items=[],seen=new Set();
+    for(const d of parts)if(d.exists)for(const r of (d.data().rows||[])){if(!(r.p>0))continue;const k=await clsKey(r.n);if(seen.has(k))continue;seen.add(k);
+      items.push({k,n:String(r.n),p:r.p,src:(m.cats||[])[r.c]||'',code:fix[k]||cls.i[k]||'',hand:!!fix[k]||hand.has(k),low:!fix[k]&&low.has(k)})}
+    const cats=[...new Set(Object.values(cls.c).map(v=>v[0]))];
+    S.cls={cls,items,cats,fix};
+    document.getElementById('clsC').innerHTML='<option value="">Все разделы</option>'+cats.map(c=>`<option>${esc(c)}</option>`).join('');
+    clsList();
+  }catch(e){document.getElementById('clsInfo').textContent='Не удалось загрузить данные сайта. Проверьте интернет и попробуйте ещё раз.'}}
+function clsList(){const C=S.cls;if(!C)return;const q=(document.getElementById('clsQ').value||'').toLowerCase().split(/\s+/).filter(Boolean);
+  const f=document.getElementById('clsF').value,cat=document.getElementById('clsC').value;
+  const L=C.items.filter(x=>(f==='all'||f==='low'&&x.low||f==='none'&&!x.code||f==='hand'&&x.hand)&&(!cat||(C.cls.c[x.code]||[x.src])[0]===cat)&&q.every(w=>x.n.toLowerCase().includes(w)));
+  document.getElementById('clsInfo').textContent=`Найдено: ${L.length}${L.length>80?' (показаны первые 80 — уточните поиск)':''}. Всего товаров на сайте: ${C.items.length}, спорных: ${C.items.filter(x=>x.low).length}, исправлено вручную: ${C.items.filter(x=>x.hand).length}.`;
+  const opts=code=>'<option value="">— не выбран —</option>'+C.cats.map(c=>`<optgroup label="${esc(c)}">${Object.entries(C.cls.c).filter(([,v])=>v[0]===c).map(([k,v])=>`<option value="${k}"${k===code?' selected':''}>${esc(v[1])}</option>`).join('')}</optgroup>`).join('');
+  document.getElementById('clsL').innerHTML=L.slice(0,80).map(x=>{const v=C.cls.c[x.code];
+    return `<div style="display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;border:1px solid #e3e3e3;border-radius:10px;padding:8px 10px${x.low?';background:#FFF8E1':''}">
+      <div style="flex:999 1 300px;min-width:0"><div style="font-weight:600;word-break:break-word">${esc(x.n)}</div><div style="color:#777;font-size:12.5px">${esc(String(x.p))} сом · в прайсе: ${esc(x.src)}${x.hand?' · <b style="color:#0F7B47">исправлено вручную</b>':x.low?' · <b style="color:#8A6100">бот не уверен</b>':''}</div></div>
+      <select data-k="${x.k}" style="flex:1 1 260px;min-height:38px;border:1px solid #ccc;border-radius:8px;font-size:14px" aria-label="Раздел на сайте">${opts(x.code)}</select></div>`}).join('')}
+async function clsSet(k,code,sel){const C=S.cls;if(!C||!code)return;
+  const ok=await guard(()=>S.db.doc('sitecat/clsfix').set({f:{[k]:code},at:now()},{merge:true}),'Раздел сохранён — на сайте обновится в течение часа','owner');
+  if(ok){const x=C.items.find(i=>i.k===k);if(x){x.code=code;x.hand=true;x.low=false}sel.style.borderColor='#0F7B47'}}
 /* ---------- Каталог на сайте: розничные цены из прайсов ---------- */
 const SITE_CATS=[
   ['Процессоры',['процессор','cpu','core i','core ultra','ryzen','xeon','celeron','pentium','athlon']],
@@ -3993,7 +4042,7 @@ const ACT={
   'calc-dl':async t=>{if(!calcState().lines.some(l=>l.pick)){toast('Сначала выберите комплектующие');return}const d=calcSpec();const nm='КП '+(calcState().title||'компьютер')+' '+dayKey(now());try{if(t.dataset.f==='pdf')await saveFile(nm+'.pdf',repPdf(d));else await saveFile(nm+'.xlsx',repXlsx(d))}catch(e){toast('Не удалось сформировать файл')}},
   'calc-ldel':t=>calcDel(t.dataset.id),'kp-text':()=>kpTextOpen(),'kp-copy':()=>kpCopy(),'kp-wa':()=>kpWa(),'kp-img':()=>kpImg(),'oi-open':t=>oiOpen(t.dataset.id),'oi-save':()=>oiSave(),'oi-rm':t=>{oiKeep();S.oi.imgs.splice(+t.dataset.i,1);oiRender()},'oi-first':t=>{oiKeep();const i=+t.dataset.i;const [x]=S.oi.imgs.splice(i,1);S.oi.imgs.unshift(x);oiRender()},
   'opt-pub':()=>optPublish(false),'optvis':()=>{S.optVisOpen=true;optVisRender();optVisLoad(true)},'opt-save':()=>optSaveCfg(),'opt-off':()=>optOff(),'opt-copy':()=>optCopy(),'opt-gen':()=>{const e=$('#optPass');if(e)e.value=optGenPass()},
-  'ord-inv':t=>ordToInv(t.dataset.id),'ord-done':t=>ordSet(t.dataset.id,'done'),'ord-new':t=>ordSet(t.dataset.id,'new'),'ord-del':t=>ordDel(t.dataset.id),'ord-open':t=>{S.ordOpen=S.ordOpen===t.dataset.id?null:t.dataset.id;render()},'ord-all':()=>{S.ordAll=!S.ordAll;render()},'calc-lren':t=>calcRenForm(t.dataset.id),'calc-lren-save':t=>calcRenSave(t.dataset.id),'site-pub':()=>sitePublish(false),'note-save':()=>noteSave(false),'note-del':()=>noteSave(true),'note-tpl':t=>{const r=NOTE_TPL[+t.dataset.i]?.[1]();if(!r)return;const x=$('#noteTx'),y=$('#noteTo');if(x){x.value=r[0];x.focus()}if(y)y.value=r[1]},'cu-save':()=>calcUpSave(),
+  'ord-inv':t=>ordToInv(t.dataset.id),'ord-done':t=>ordSet(t.dataset.id,'done'),'ord-new':t=>ordSet(t.dataset.id,'new'),'ord-del':t=>ordDel(t.dataset.id),'ord-open':t=>{S.ordOpen=S.ordOpen===t.dataset.id?null:t.dataset.id;render()},'ord-all':()=>{S.ordAll=!S.ordAll;render()},'calc-lren':t=>calcRenForm(t.dataset.id),'calc-lren-save':t=>calcRenSave(t.dataset.id),'site-pub':()=>sitePublish(false),'note-save':()=>noteSave(false),'cls-open':()=>clsOpen(),'note-del':()=>noteSave(true),'note-tpl':t=>{const r=NOTE_TPL[+t.dataset.i]?.[1]();if(!r)return;const x=$('#noteTx'),y=$('#noteTo');if(x){x.value=r[0];x.focus()}if(y)y.value=r[1]},'cu-save':()=>calcUpSave(),
   'in-edit':t=>inEditStart(t.dataset.id),'in-edit-cancel':()=>{S.op={wh:S.op.wh,toWh:null,party:'',supp:'',debtOn:false,cons:false,paidNow:'',ppay:S.op.ppay,po:null,dlv:'',dlvBy:'sum',dlvAcc:'cash',items:[]};render()},
   'in-wh':t=>inWhForm(t.dataset.id),'iv-form':t=>ivForm(t.dataset.id),'iv-save':()=>ivSave(false),'iv-clear':()=>ivSave(true),'iv-pay':t=>moneyForm('ivpay',{w:t.dataset.id,amount:num(t.dataset.amt)?r2(num(t.dataset.amt)):''}),'iv-list':t=>ivListModal(t.dataset.id),'in-wh-save':t=>inWhSave(t.dataset.id),
   'kit-new':()=>kitForm(null),'kit-edit':t=>kitForm(t.dataset.id),'kit-del':t=>{const L=kitList().filter(x=>x.id!==t.dataset.id);guard(()=>S.db.doc('settings/main').set({...S.set,kits:L}),'Комплект удалён','catalog').then(ok=>{if(ok){S.set.kits=L;render()}})},
