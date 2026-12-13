@@ -264,7 +264,7 @@ label.sn input{width:auto}
     <div class="side-foot">
       <label class="field" for="curWh"><span>Склад по умолчанию</span><select id="curWh" data-ch="curwh"></select></label>
       <span class="who" id="who"></span>
-      <span class="muted" style="font-size:11px">Версия от 13.12.2026 14:45</span>
+      <span class="muted" style="font-size:11px">Версия от 14.12.2026 00:57</span>
     </div>
   </aside>
   <div class="main">
@@ -1254,6 +1254,10 @@ async function saveFile(name,data){const d=window.claude?await window.claude.use
   try{await d.save({filename:name,data})}catch(e){if(!/cancel|declin|denied/i.test(e?.code||''))toast('Файл не сохранён')}}
 
 /* ---------- деньги ---------- */
+// статья для выплаты сотруднику: та, что была в его последней выплате (после переименования «Зарплата» → «Зарплата Имя» выплаты идут в новую)
+function staffPayCat(sid){const L=S.moneyL.filter(m=>m.kind==='out'&&m.staff===sid&&m.cat).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+  const ok=c=>c&&!(EXP_CATS.includes(c)&&expHide().includes(c));const c=L.map(m=>m.cat).find(ok);if(c)return c;
+  const r=S.set.expRen?.['Зарплата'];return ok(r)?r:'Зарплата'}
 const EXP_CATS=['Аренда','Зарплата','Коммунальные услуги','Налоги','Реклама','Доставка','Хозяйственные нужды','Ремонт по гарантии','Прочее'];
 /* свои статьи расходов (например «Зарплата руководителя») — хранятся в settings/main.expCats */
 const expCustom=()=>Array.isArray(S.set.expCats)?S.set.expCats.filter(Boolean):[];
@@ -1274,8 +1278,8 @@ async function expCatRen(old){const v=($('#ecRen')?.value||'').trim().replace(/\
   let L=expCustom().map(x=>x===old?v:x);if(!L.includes(v)&&!EXP_CATS.includes(v))L.push(v);L=[...new Set(L)];const H=EXP_CATS.includes(old)?[...new Set([...expHide(),old])].filter(x=>x!==v):expHide().filter(x=>x!==v);
   const regs=regList().map(r=>r.cat===old?{...r,cat:v}:r);const docs=S.moneyL.filter(m=>m.kind==='out'&&(m.cat||'Прочее')===old);
   const ok=await guard(async()=>{for(let i=0;i<docs.length;i+=400){const b=S.db.batch();for(const m of docs.slice(i,i+400))b.update(S.db.doc('money/'+m.id),{cat:v});await b.commit()}
-    await S.db.doc('settings/main').update({expCats:L,expHide:H,regular:regs})},`«${old}» → «${v}»${docs.length?' · переименовано записей: '+docs.length:''}`,'money');
-  if(ok){S.set.expCats=L;S.set.expHide=H;S.set.regular=regs;for(const m of docs)m.cat=v;S.ecRen=null;expCatForm();render()}}
+    await S.db.doc('settings/main').update({expCats:L,expHide:H,regular:regs,expRen:{...(S.set.expRen||{}),[old]:v}})},`«${old}» → «${v}»${docs.length?' · переименовано записей: '+docs.length:''}`,'money');
+  if(ok){S.set.expCats=L;S.set.expHide=H;S.set.regular=regs;S.set.expRen={...(S.set.expRen||{}),[old]:v};for(const m of docs)m.cat=v;S.ecRen=null;expCatForm();render()}}
 function accList(){const a=S.set.accounts;return a&&a.length?a:[{id:'cash',name:'Касса (наличные)'},{id:'bank',name:'Банковский счёт'}]}
 const accName=id=>accList().find(a=>a.id===id)?.name||'Счёт';
 function accOf(pay){if(pay==='tumar')return tumAcc();const m={cash:'cash',qr:'bank',transfer:'bank',card:'bank',...(S.set.payAcc||{})};const id=m[pay]||'cash';return accList().some(a=>a.id===id)?id:accList()[0].id}
@@ -4092,7 +4096,7 @@ cret:t=>cretForm(t.dataset.s,t.dataset.p),
   ply:t=>{const v=t.dataset.v;S.plY=v==='all'?'all':+v;render()},
 'expcat-new':()=>{S.ecRen=null;expCatForm()},'expcat-ren':t=>{S.ecRen=t.dataset.v||null;expCatForm()},'expcat-ren-save':t=>expCatRen(t.dataset.v),'expcat-save':()=>expCatSave(),'expcat-del':t=>expCatDel(t.dataset.v),
   'exp-new':t=>moneyForm('out',{cat:t.dataset.cat||'Прочее'}),
-'comm-pay':t=>{const x=S.ST[t.dataset.id];moneyForm('out',{cat:'Зарплата',amount:t.dataset.amt,note:`${t.dataset.adv?'Аванс в счёт процента':'Процент от маржи'}: ${x?.label||''}`,staff:t.dataset.id,per:t.dataset.pk})},
+'comm-pay':t=>{const x=S.ST[t.dataset.id];moneyForm('out',{cat:staffPayCat(t.dataset.id),amount:t.dataset.amt,note:`${t.dataset.adv?'Аванс в счёт процента':'Процент от маржи'}: ${x?.label||''}`,staff:t.dataset.id,per:t.dataset.pk})},
 'comm-list':t=>commList(t.dataset.id),
   'reg-new':()=>regForm(null),'reg-edit':t=>regForm(t.dataset.id),'reg-save':()=>saveReg(false),'reg-del':()=>saveReg(true),
   'reg-post':t=>{const r=regList().find(x=>x.id===t.dataset.id);if(r)moneyForm('out',{cat:r.cat,amount:r.amount,acc:r.acc,note:r.note,reg:r.id,month:ymKey(new Date())})},
