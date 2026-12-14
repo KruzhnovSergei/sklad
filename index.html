@@ -264,7 +264,7 @@ label.sn input{width:auto}
     <div class="side-foot">
       <label class="field" for="curWh"><span>Склад по умолчанию</span><select id="curWh" data-ch="curwh"></select></label>
       <span class="who" id="who"></span>
-      <span class="muted" style="font-size:11px">Версия от 14.12.2026 01:15</span>
+      <span class="muted" style="font-size:11px">Версия от 14.12.2026 21:29</span>
     </div>
   </aside>
   <div class="main">
@@ -3321,7 +3321,7 @@ function vCalc(){calcLoad();const c=calcState();const T=calcTot();const lists=S.
    <label class="check" style="margin:-4px 0 10px"><input type="checkbox" data-ch="calckpp"${c.kpp?' checked':''}> В КП показывать цену каждой детали (с наценкой; в сумме — цена клиенту)</label>
    <div class="tbl"><table><thead><tr><th style="width:170px">Комплектующее</th><th>Выбранная позиция</th><th class="num" style="width:70px">Кол-во</th><th class="num">Цена, сом</th><th class="num">Сумма</th><th></th></tr></thead><tbody>
    ${c.lines.map((l,i)=>`<tr><td><input data-in="calcl" data-i="${i}" data-f="label" value="${esc(l.label)}" style="padding:6px 8px;font-weight:600"></td>
-     <td>${l.pick?`<span class="pname">${esc(l.pick.n)}</span><span class="psku">${esc(l.pick.supp||'')}${l.pick.cur&&l.pick.cur!=='KGS'?` · ${NF.format(l.pick.op)} ${CUR[l.pick.cur]||l.pick.cur}`:''} · <button class="btn link" style="padding:0;font-size:12px" data-act="calc-unpick" data-i="${i}">заменить</button></span>`
+     <td>${l.pick?`${l.pick.man?`<input data-in="calcpn" data-i="${i}" value="${esc(l.pick.n)}" aria-label="Название позиции" style="padding:6px 8px;margin-bottom:2px">`:`<span class="pname">${esc(l.pick.n)}</span>`}<span class="psku">${esc(l.pick.supp||'')}${l.pick.cur&&l.pick.cur!=='KGS'?` · ${NF.format(l.pick.op)} ${CUR[l.pick.cur]||l.pick.cur}`:''} · <button class="btn link" style="padding:0;font-size:12px" data-act="calc-unpick" data-i="${i}">заменить</button></span>`
        :`<div class="picker"><input data-in="calcq" data-i="${i}" id="calcq${i}" placeholder="Поиск: модель, например 12400F" value="${esc(S.calcQ?.[i]||'')}" autocomplete="off"><div id="calcr${i}">${calcResHtml(i)}</div></div>`}</td>
      <td class="num"><input class="xs" inputmode="numeric" data-in="calcl" data-i="${i}" data-f="q" value="${esc(l.q??1)}"></td>
      <td class="num"><input class="sm" inputmode="decimal" data-in="calcp" data-i="${i}" value="${l.pick?esc(l.pick.p):''}" placeholder="—" style="width:100px"></td><td class="num" id="calcs${i}">${l.pick?NF.format(r2(num(l.pick.p)*Math.max(1,num(l.q)||1))):'—'}</td>
@@ -3342,7 +3342,7 @@ function vCalc(){calcLoad();const c=calcState();const T=calcTot();const lists=S.
    <p class="muted small" style="margin-bottom:8px">Excel (.xls, .xlsx) или CSV от поставщика. Программа сама найдёт колонки с названием и ценой; если ошибётся — их можно выбрать вручную. Загрузка нового прайса того же поставщика заменяет старый.${S.isOwner?' Загружать и удалять прайсы может только владелец, сотрудники с доступом к расчёту ими только пользуются.':''}</p>
    ${lists.length?`<div class="tbl"><table><thead><tr><th>Поставщик</th><th>Файл</th><th class="num">Позиций</th><th>Валюта</th><th>Загружен</th><th></th></tr></thead><tbody>${lists.map(l=>`<tr><td><b>${esc(l.supp||'—')}</b></td><td class="muted small">${esc(l.file||'')}</td><td class="num">${NF.format(num(l.n))}${S.plr[l.id]?.rows?'':' <span class="muted small">…</span>'}</td><td>${l.cur&&l.cur!=='KGS'?`${esc(l.cur)} по курсу ${NF.format(num(l.rate))}`:'сом'}</td><td class="muted">${l.at?dt(l.at):''}</td><td style="white-space:nowrap;text-align:right">${S.isOwner?`<button class="btn link" data-act="calc-lren" data-id="${esc(l.id)}">Переименовать</button><button class="btn link bad" data-act="calc-ldel" data-id="${esc(l.id)}">Удалить</button>`:''}</td></tr>`).join('')}</tbody></table></div><p class="muted small" style="margin-top:6px">Всего в поиске: ${NF.format(nRows)} позиций${loading?' (загружаю…)':''}.</p>`:`<div class="empty">Прайсы ещё не загружены</div>`}</section>${siteHtml()}</div>`}
 function calcResHtml(i){const q=(S.calcQ?.[i]||'').trim();if(q.length<2)return '';const R=calcSearch(q);S.calcHits=S.calcHits||{};S.calcHits[i]=R;
-  return `<div class="results">${R.length?R.map((r,k)=>`<button data-act="calc-pick" data-i="${i}" data-k="${k}"><span>${esc(r.n)}<span class="psku">${esc(r.supp)}${r.cur&&r.cur!=='KGS'?` · ${NF.format(r.op)} ${CUR[r.cur]||r.cur}`:''}</span></span><b style="white-space:nowrap">${money(r.p)}</b></button>`).join(''):'<div class="empty" style="padding:12px">Ничего не найдено</div>'}</div>`}
+  return `<div class="results">${R.length?R.map((r,k)=>`<button data-act="calc-pick" data-i="${i}" data-k="${k}"><span>${esc(r.n)}<span class="psku">${esc(r.supp)}${r.cur&&r.cur!=='KGS'?` · ${NF.format(r.op)} ${CUR[r.cur]||r.cur}`:''}</span></span><b style="white-space:nowrap">${money(r.p)}</b></button>`).join(''):'<div class="empty" style="padding:10px 12px">В прайсах не найдено</div>'}<button data-act="calc-man" data-i="${i}" style="border-top:1px dashed var(--line)"><span>＋ Вписать вручную: <b>${esc(q)}</b><span class="psku">если нашли товар у другого поставщика — цену укажете рядом</span></span></button></div>`}
 function calcUpd(){const T=calcTot();const c=calcState();c.lines.forEach((l,i)=>{const e=$('#calcs'+i);if(e)e.textContent=l.pick?NF.format(r2(num(l.pick.p)*Math.max(1,num(l.q)||1))):'—'});
   const a=$('#calcComp'),b=$('#calcPrice'),d=$('#calcProfit');if(a)a.textContent=money(T.comp);if(b)b.textContent=money(T.price);if(d)d.textContent='наценка '+money(T.profit);const bk=$('#calcBank'),bd=$('#calcBankD');if(bk)bk.textContent=T.bprice?money(T.bprice):'—';if(bd)bd.textContent=T.bprice?`+${money(T.bprice-T.price)} к цене клиенту`:'процент зависит от банка и срока — впишите вручную';calcSave()}
 /* загрузка прайса */
@@ -4046,6 +4046,7 @@ function clearSaleQ(){S.saleQ='';const e=$('#saleQ');if(e){e.value='';$('#saleGr
 const ACT={
   'calc-add':()=>{calcState().lines.push({label:'Комплектующее',q:1,pick:null});calcSave();render()},'calc-rm':t=>{const i=+t.dataset.i;const l=calcState().lines[i];if(l&&l.fix!=null){l.pick=null;l.q=1;if(S.calcQ)S.calcQ[i]=''}else calcState().lines.splice(i,1);calcSave();render()},
   'calc-unpick':t=>{calcState().lines[+t.dataset.i].pick=null;calcSave();render();setTimeout(()=>$('#calcq'+t.dataset.i)?.focus(),0)},
+  'calc-man':t=>{const i=+t.dataset.i;const q=(S.calcQ?.[i]||'').trim();if(!q)return;calcState().lines[i].pick={n:q,p:0,supp:'вручную',man:true};S.calcQ[i]='';calcSave();render();setTimeout(()=>$(`[data-in=calcp][data-i="${i}"]`)?.focus(),30)},
   'calc-pick':t=>{const i=+t.dataset.i,r=S.calcHits?.[i]?.[+t.dataset.k];if(!r)return;calcState().lines[i].pick={n:r.n,p:r.p,supp:r.supp,cur:r.cur,op:r.op,src:r.src,pid:r.pid||null};(S.calcQ??={})[i]='';calcSave();render()},
   'calc-reset':()=>{const c=calcState();c.lines=calcDefLines();c.fx2=1;c.title='';c.work='';c.bank='';c.client='';delete c.bill;S.calcQ={};calcSave();render()},
   'calc-dl':async t=>{if(!calcState().lines.some(l=>l.pick)){toast('Сначала выберите комплектующие');return}const d=calcSpec();const nm='КП '+(calcState().title||'компьютер')+' '+dayKey(now());try{if(t.dataset.f==='pdf')await saveFile(nm+'.pdf',repPdf(d));else await saveFile(nm+'.xlsx',repXlsx(d))}catch(e){toast('Не удалось сформировать файл')}},
@@ -4309,7 +4310,8 @@ const keepFocus=(id,fn)=>{const e=document.getElementById(id);const pos=e?.selec
 const IN={
   calcq:t=>{(S.calcQ??={})[t.dataset.i]=t.value;const e=$('#calcr'+t.dataset.i);if(e)e.innerHTML=calcResHtml(+t.dataset.i)},
   calcl:t=>{const l=calcState().lines[+t.dataset.i];if(l){l[t.dataset.f]=t.value;calcUpd()}},
-  calcp:t=>{const l=calcState().lines[+t.dataset.i];if(!l)return;if(!l.pick)l.pick={n:l.label+' (цена вручную)',p:0,supp:'вручную'};l.pick.p=r2(num(t.value));calcUpd()},
+  calcpn:t=>{const l=calcState().lines[+t.dataset.i];if(l?.pick){l.pick.n=t.value;calcSave()}},
+  calcp:t=>{const l=calcState().lines[+t.dataset.i];if(!l)return;if(!l.pick){const q=(S.calcQ?.[t.dataset.i]||'').trim();l.pick={n:q||l.label,p:r2(num(t.value)),supp:'вручную',man:true};if(q)S.calcQ[t.dataset.i]='';const pos=t.selectionStart,i=t.dataset.i;calcSave();render();const n=$(`[data-in=calcp][data-i="${i}"]`);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}return}l.pick.p=r2(num(t.value));calcUpd()},
   calcf:t=>{calcState()[t.dataset.f]=t.value;calcUpd()},
   kitq:t=>{S.kitQ=t.value;$('#kitRes').innerHTML=kitResults()},kitf:t=>{S.kitEd[t.dataset.f]=t.value;if(t.dataset.f==='price'){const sep=r2(S.kitEd.items.reduce((a,i)=>a+num(S.P[i.p]?.sellPrice)*num(i.q),0));const pr=num(t.value);$('#kitPct').value=sep&&pr?r2((1-pr/sep)*100):'';$('#kitGain').textContent=sep&&pr&&sep>pr?money(sep-pr):'—'}},
   impsn:t=>{const I=S.imp;const x=I?.items[I.snEdit];const e=$('#impSnCnt');if(x&&e)e.textContent=`Введено: ${impSnParse(t.value).length} из ${q3(x.qty)}`},
