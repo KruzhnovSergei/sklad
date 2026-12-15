@@ -91,6 +91,25 @@ service cloud.firestore {
                     && request.resource.data.total is number;
       allow read, update, delete: if seller();
     }
+    // Разговоры с ИИ-консультантом сайта bestcomp.kg: записывает консультант (только новые записи, с ограничениями), читают продавцы
+    match /aichats/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['at','cid','page','turn','q','a','total','parts','cards','flags','steps','model','cfg'])
+                    && request.resource.data.at == request.time
+                    && request.resource.data.cid is string && request.resource.data.cid.size() <= 40
+                    && request.resource.data.page is string && request.resource.data.page.size() <= 120
+                    && request.resource.data.turn is number
+                    && request.resource.data.q is string && request.resource.data.q.size() <= 2000
+                    && request.resource.data.a is string && request.resource.data.a.size() <= 3000
+                    && request.resource.data.total is number
+                    && request.resource.data.parts is list && request.resource.data.parts.size() <= 14
+                    && request.resource.data.cards is list && request.resource.data.cards.size() <= 3
+                    && request.resource.data.flags is list && request.resource.data.flags.size() <= 8
+                    && request.resource.data.steps is string && request.resource.data.steps.size() <= 800
+                    && request.resource.data.model is string && request.resource.data.model.size() <= 40
+                    && request.resource.data.cfg is string && request.resource.data.cfg.size() <= 600;
+      allow read: if seller();
+      allow delete: if admin();
+    }
     // Фото и описание готовых сборок для сайта: видят все, меняют сборщики
     match /pcphotos/{id} { allow read: if true; allow write: if admin() || hasPerm('assembly') || hasPerm('pcedit') || hasPerm('pcsite'); }
     // Обложка и описание сборки для карточек сайта (маленький документ, сайт читает их все сразу)
