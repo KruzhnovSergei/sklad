@@ -3036,6 +3036,15 @@ function aiListHtml(){const list=aiShown().slice(0,300);
   return list.map(c=>{const op=S.aiOpen===c.id;const f=c.turns.find(t=>t.q)||c.turns[0];const fl=[...c.flags];
     return `<tr class="jrow" tabindex="0" data-act="ai-open" data-id="${esc(c.id)}" aria-expanded="${op}"><td>${dt(c.start)}</td><td><b>${esc(String(f.q||'').slice(0,140))}</b>${c.turns.length>1?`<span class="psku">ещё ${c.turns.length-1}: ${esc(c.turns.slice(1).map(t=>String(t.q).slice(0,40)).join(' · ').slice(0,140))}</span>`:''}</td><td class="num">${c.turns.length}</td><td class="num">${c.total?money(c.total):'—'}</td><td>${fl.map(aiChip).join(' ')}</td><td class="num"><button class="x" data-act="ai-del" data-id="${esc(c.id)}" aria-label="Удалить разговор" title="Удалить разговор">×</button></td></tr>
     ${op?`<tr class="jdet"><td colspan="6">${c.page?`<p class="muted small" style="margin:0 0 8px">Страница: ${esc(c.page)}</p>`:''}${c.turns.map(aiTurn).join('')}</td></tr>`:''}`}).join('')}
+// все разговоры выбранного периода одним текстовым файлом — чтобы отдать на проверку
+function aiDownload(){const from=aiPeriod();const list=aiConvs().filter(c=>Date.parse(c.end)>=from).slice().reverse();
+  const L=[`Разговоры с ИИ-консультантом bestcomp.kg — ${list.length} шт., выгружено ${dt(now())}`];
+  list.forEach((c,i)=>{L.push('',`==================== РАЗГОВОР ${i+1} · ${dt(c.start)} · страница ${c.page||'—'}${[...c.flags].length?' · '+[...c.flags].join(', '):''}`);
+    for(const t of c.turns){L.push('',`КЛИЕНТ (${dt(t.at)}): ${t.q}`,`КОНСУЛЬТАНТ [${t.model||''}] ${(t.flags||[]).join(', ')}: ${t.a}`);
+      for(const x of t.parts||[])L.push(`  ${x.s}: ${x.n} — ${x.p}${x.q>1?' ×'+x.q:''}`);if(t.total)L.push(`  ИТОГО ${t.total} сом`);
+      for(const x of t.cards||[])L.push(`  карточка: ${x.n} — ${x.p}`);if(t.steps)L.push(`  ход: ${t.steps}`)}});
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.join('\n')],{type:'text/plain;charset=utf-8'}));a.download=`razgovory-konsultant-${now().slice(0,10)}.txt`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+  toast?.(`Скачано разговоров: ${list.length}`)}
 function vAiChat(){if(!S.isOwner)return '<section class="pane"><div class="empty">Раздел доступен только владельцу.</div></section>';aiLoad();const P=S.aiP||'7';const from=aiPeriod();const per=aiConvs().filter(c=>Date.parse(c.end)>=from);const st=aiStats(per);
   const chips=(L,word)=>L.map(([k,n])=>word?`<button class="chip" data-act="ai-word" data-v="${esc(k)}" style="cursor:pointer;border:0">${esc(k)} <b>${n}</b></button>`:`<span class="chip">${esc(k)} <b>${n}</b></span>`).join(' ')||'<span class="muted">—</span>';
   const err=S.aiErr?`<p class="err">Не удалось загрузить разговоры (${esc(S.aiErr)}). ${S.aiErr==='permission-denied'?'Проверьте, что в правилах базы (firestore.rules) есть раздел aichats, и вставьте их заново в консоли Firebase.':''}</p>`:'';
@@ -3047,7 +3056,7 @@ function vAiChat(){if(!S.isOwner)return '<section class="pane"><div class="empty
      <div><span class="muted small">Игры:</span> ${chips(st.games,1)}</div>
      <div><span class="muted small">Бюджеты:</span> ${chips(st.bud)}</div>
      ${st.miss.length?`<div><span class="muted small">Спрашивали, но нет в каталоге:</span> ${st.miss.map(q=>`<span class="chip">${esc(String(q).slice(0,60))}</span>`).join(' ')}</div>`:''}</div>`:''}
-   <div class="row" style="gap:8px;flex-wrap:wrap;margin:0 0 10px"><input id="aiQ" class="search" style="margin:0;flex:1;min-width:200px" data-in="aiq" placeholder="Поиск по разговорам: ноутбук, RTX 3060, монитор…" value="${esc(S.aiQ||'')}"><button class="btn" data-act="ai-bad" aria-pressed="${!!S.aiBad}">${S.aiBad?'✓ ':''}Только с проблемами</button>${(S.aiQ||'').trim()||S.aiBad?'<button class="btn ghost" data-act="ai-delall" style="color:var(--bad)" title="Удалить все разговоры, которые сейчас показаны в списке">Удалить найденные</button>':''}</div>
+   <div class="row" style="gap:8px;flex-wrap:wrap;margin:0 0 10px"><input id="aiQ" class="search" style="margin:0;flex:1;min-width:200px" data-in="aiq" placeholder="Поиск по разговорам: ноутбук, RTX 3060, монитор…" value="${esc(S.aiQ||'')}"><button class="btn" data-act="ai-bad" aria-pressed="${!!S.aiBad}">${S.aiBad?'✓ ':''}Только с проблемами</button><button class="btn ghost" data-act="ai-dl" title="Все разговоры выбранного периода одним файлом">Скачать для проверки</button>${(S.aiQ||'').trim()||S.aiBad?'<button class="btn ghost" data-act="ai-delall" style="color:var(--bad)" title="Удалить все разговоры, которые сейчас показаны в списке">Удалить найденные</button>':''}</div>
    <div class="tbl"><table><thead><tr><th>Начало</th><th>Вопрос клиента</th><th class="num">Ответов</th><th class="num">Сумма</th><th>Отметки</th><th></th></tr></thead><tbody id="aiList">${aiListHtml()}</tbody></table></div>
    <p class="muted small" style="margin:10px 0 0">Отметки: «сборка», «ноутбуки», «товары» — что показал консультант; «исправлено» — сервер поправил ответ модели; «резерв» — отвечала запасная модель; «нет в каталоге» — клиент спросил то, чего нет; «ошибка» — подобрать не получилось.</p></section>`}
 
@@ -4214,6 +4223,7 @@ useadv:()=>{const c=calcCart();const d=debtOf(S.custSel);S.debtOn=true;S.paidNow
 'ai-del':t=>{const c=aiConvs().find(x=>x.id===t.dataset.id);if(!c)return;const f=c.turns.find(x=>x.q)||c.turns[0];if(!confirm(`Удалить разговор «${String(f?.q||'').slice(0,80)}»?`))return;aiDelConvs([c])},
   'ai-delall':()=>{const L=aiShown();if(!L.length)return;if(!confirm(`Удалить все показанные разговоры: ${L.length}? Это нельзя отменить.`))return;aiDelConvs(L)},
   'ai-word':t=>{S.aiQ=t.dataset.v;render()},
+'ai-dl':()=>aiDownload(),
 'sord-sup':()=>sordSupForm(),
 'sord-need':t=>sordSet(t.dataset.id,'need'),'sord-ordered':t=>sordSet(t.dataset.id,'ordered'),'sord-ready':t=>sordSet(t.dataset.id,'ready'),
 'sord-pre':t=>sordPrepay(t.dataset.id),
