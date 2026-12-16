@@ -93,7 +93,7 @@ service cloud.firestore {
     }
     // Разговоры с ИИ-консультантом сайта bestcomp.kg: записывает консультант (только новые записи, с ограничениями), читает только владелец
     match /aichats/{id} {
-      allow create: if request.resource.data.keys().hasOnly(['at','cid','page','turn','q','a','total','parts','cards','flags','steps','model','cfg'])
+      allow create: if request.resource.data.keys().hasOnly(['at','cid','page','turn','q','a','total','parts','cards','flags','steps','model','cfg','dev','geo','ip','ref'])
                     && request.resource.data.at == request.time
                     && request.resource.data.cid is string && request.resource.data.cid.size() <= 40
                     && request.resource.data.page is string && request.resource.data.page.size() <= 120
@@ -106,7 +106,11 @@ service cloud.firestore {
                     && request.resource.data.flags is list && request.resource.data.flags.size() <= 8
                     && request.resource.data.steps is string && request.resource.data.steps.size() <= 800
                     && request.resource.data.model is string && request.resource.data.model.size() <= 40
-                    && request.resource.data.cfg is string && request.resource.data.cfg.size() <= 600;
+                    && request.resource.data.cfg is string && request.resource.data.cfg.size() <= 600
+                    && (!('dev' in request.resource.data) || request.resource.data.dev is string && request.resource.data.dev.size() <= 120)
+                    && (!('geo' in request.resource.data) || request.resource.data.geo is string && request.resource.data.geo.size() <= 120)
+                    && (!('ip' in request.resource.data) || request.resource.data.ip is string && request.resource.data.ip.size() <= 60)
+                    && (!('ref' in request.resource.data) || request.resource.data.ref is string && request.resource.data.ref.size() <= 200);
       allow read, delete: if isOwner();
     }
     // Фото и описание готовых сборок для сайта: видят все, меняют сборщики

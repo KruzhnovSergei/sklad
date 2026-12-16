@@ -3003,13 +3003,13 @@ function aiLoad(){if(S.aiSub||!S.db||!S.isOwner)return;S.aiSub=true;
     S.aiL=s.docs.map(d=>{const x=d.data({serverTimestamps:'estimate'});const at=x.at&&x.at.toDate?x.at.toDate().toISOString():(typeof x.at==='string'?x.at:now());return{id:d.id,...x,at}});S.aiErr=null;S._aiConv=null;
     if(S.tab==='aichat'&&$('#modal').hidden&&!typing())scheduleRender()},e=>{S.aiErr=e?.code||'err';S.aiL=S.aiL||[];if(S.tab==='aichat')render()})}
 function aiConvs(){if(S._aiConv&&S._aiConv.src===S.aiL)return S._aiConv.list;const L=(S.aiL||[]).slice().sort((a,b)=>a.at.localeCompare(b.at));const open=new Map(),out=[];
-  for(const t of L){const k=t.cid||('x'+t.id);let c=open.get(k);if(!c||Date.parse(t.at)-Date.parse(c.end)>3*3600e3){c={id:t.id,cid:t.cid,start:t.at,end:t.at,turns:[],flags:new Set(),page:t.page||''};open.set(k,c);out.push(c)}
-    c.turns.push(t);c.end=t.at;for(const f of t.flags||[])c.flags.add(f);if(t.total>0)c.total=t.total}
+  for(const t of L){const k=t.cid||('x'+t.id);let c=open.get(k);if(!c||Date.parse(t.at)-Date.parse(c.end)>3*3600e3){c={id:t.id,cid:t.cid,start:t.at,end:t.at,turns:[],flags:new Set(),page:t.page||'',dev:t.dev||'',geo:t.geo||'',ip:t.ip||'',ref:t.ref||''};open.set(k,c);out.push(c)}
+    c.turns.push(t);c.end=t.at;if(!c.dev&&t.dev){c.dev=t.dev;c.geo=t.geo||'';c.ip=t.ip||''}if(!c.ref&&t.ref)c.ref=t.ref;for(const f of t.flags||[])c.flags.add(f);if(t.total>0)c.total=t.total}
   out.sort((a,b)=>b.end.localeCompare(a.end));S._aiConv={src:S.aiL,list:out};return out}
 const AI_BAD=['ошибка','резерв','исправлено','нет в каталоге'];
 function aiPeriod(){const p=S.aiP||'7';if(p==='all')return 0;const d=new Date();d.setHours(0,0,0,0);if(p!=='today')d.setDate(d.getDate()-(+p-1));return d.getTime()}
 function aiShown(){const from=aiPeriod(),q=String(S.aiQ||'').trim().toLowerCase();
-  return aiConvs().filter(c=>Date.parse(c.end)>=from&&(!S.aiBad||AI_BAD.some(f=>c.flags.has(f)))&&(!q||c.turns.some(t=>(String(t.q)+' '+String(t.a)+' '+(t.parts||[]).map(x=>x.n).join(' ')+' '+(t.cards||[]).map(x=>x.n).join(' ')).toLowerCase().includes(q))))}
+  return aiConvs().filter(c=>Date.parse(c.end)>=from&&(!S.aiBad||AI_BAD.some(f=>c.flags.has(f)))&&(!q||(c.dev+' '+c.geo+' '+c.ip+' '+aiRef(c.ref)).toLowerCase().includes(q)||c.turns.some(t=>(String(t.q)+' '+String(t.a)+' '+(t.parts||[]).map(x=>x.n).join(' ')+' '+(t.cards||[]).map(x=>x.n).join(' ')).toLowerCase().includes(q))))}
 const aiChip=f=>`<span class="chip"${AI_BAD.includes(f)?' style="background:var(--warn-bg,#FFF1E0);color:var(--warn,#9A4A00)"':''}>${esc(f)}</span>`;
 const aiBudget=t=>{let b=0;for(const m of String(t).matchAll(/(\d{1,3}(?:[\s ]\d{3})+|\d{4,7})/g)){const v=+m[1].replace(/\D/g,'');if(v>=15000&&v<=2000000)b=v}for(const m of String(t).matchAll(/(\d{2,4})\s*(к|тыс)/gi)){const v=+m[1]*1000;if(v>=15000&&v<=2000000)b=v}return b};
 function aiStats(list){const T={'Игровой ПК':/игр|cs ?2|кс ?2|dota|дота|gta|гта|cyberpunk|киберпанк|valorant|валорант|warzone|pubg|пабг|fortnite|minecraft|майнкрафт|fps|фпс/i,'Офис, учёба':/офис|1с|1c|бухгалт|учёб|учеб|документ|браузер/i,'Монтаж, работа':/монтаж|premiere|after effects|davinci|blender|3d|рендер|автокад|autocad|фотошоп|photoshop|работ/i,'Ноутбук':/ноут/i,'Монитор':/монитор/i,'Периферия':/клавиатур|мыш|наушник|гарнитур|колонк|коврик|веб-?кам/i,'Б/у':/б\s?\/\s?у|\bбу\b|подерж/i};
@@ -3019,7 +3019,9 @@ function aiStats(list){const T={'Игровой ПК':/игр|cs ?2|кс ?2|dota
   const B=[['до 40 тыс',0,40000],['40–70 тыс',40000,70000],['70–100 тыс',70000,100000],['100–150 тыс',100000,150000],['от 150 тыс',150000,1e9]];
   const bud=list.map(c=>{for(const t of c.turns){const b=aiBudget(t.q);if(b)return b}return 0}).filter(Boolean);
   const miss=[];for(const c of list)for(const t of c.turns)if((t.flags||[]).includes('нет в каталоге'))miss.push(t.q);
-  return{topics:cnt(T,txt),games:cnt(G,txt),bud:B.map(([k,a,b])=>[k,bud.filter(v=>v>=a&&v<b).length]).filter(x=>x[1]),avg:bud.length?Math.round(bud.reduce((s,v)=>s+v,0)/bud.length/1000)*1000:0,miss:miss.slice(-6).reverse(),
+  const tally=a=>Object.entries(a.reduce((m,k)=>(m[k]=(m[k]||0)+1,m),{})).sort((x,y)=>y[1]-x[1]);
+  const devs=tally(list.filter(c=>c.dev).map(c=>{const d=c.dev.split(' · ');const app=d.find(x=>/^из /.test(x));return d[0]+(app?' '+app:'')})),refs=tally(list.map(c=>c.ref?aiRef(c.ref):'напрямую'));
+  return{devs,refs,topics:cnt(T,txt),games:cnt(G,txt),bud:B.map(([k,a,b])=>[k,bud.filter(v=>v>=a&&v<b).length]).filter(x=>x[1]),avg:bud.length?Math.round(bud.reduce((s,v)=>s+v,0)/bud.length/1000)*1000:0,miss:miss.slice(-6).reverse(),
     turns:list.reduce((s,c)=>s+c.turns.length,0),clients:new Set(list.map(c=>c.cid||c.id)).size,builds:list.filter(c=>c.flags.has('сборка')).length,bad:list.filter(c=>AI_BAD.some(f=>c.flags.has(f))).length}}
 function aiTurn(t){const W='white-space:pre-wrap;overflow-wrap:anywhere;margin:0';
   const parts=(t.parts||[]).length?`<div class="tbl" style="margin:8px 0 0"><table><tbody>${t.parts.map(x=>`<tr><td class="muted small">${esc(x.s)}</td><td>${esc(x.n)}${x.q>1?` <b>×${x.q}</b>`:''}</td><td class="num">${money((+x.p||0)*(+x.q||1))}</td></tr>`).join('')}<tr><td></td><td><b>Итого</b>${t.cfg?` · <a href="${esc(t.cfg)}" target="_blank" rel="noopener">открыть в конфигураторе</a>`:''}</td><td class="num"><b>${money(t.total)}</b></td></tr></tbody></table></div>`:'';
@@ -3031,15 +3033,18 @@ function aiTurn(t){const W='white-space:pre-wrap;overflow-wrap:anywhere;margin:0
 async function aiDelConvs(cs){const ids=cs.flatMap(c=>c.turns.map(t=>t.id));if(!ids.length)return;
   const ok=await guard(async()=>{for(let i=0;i<ids.length;i+=400){const b=S.db.batch();ids.slice(i,i+400).forEach(id=>b.delete(S.db.collection('aichats').doc(id)));await b.commit()}},cs.length>1?`Удалено разговоров: ${cs.length}`:'Разговор удалён');
   if(ok){const set=new Set(ids);S.aiL=(S.aiL||[]).filter(t=>!set.has(t.id));S._aiConv=null;render()}}
+const aiRef=r=>{const h=String(r||'').split('/')[0].replace(/^www\./,'');return /instagram/.test(h)?'Instagram':/google\./.test(h)?'Google':/yandex\./.test(h)?'Яндекс':/facebook|fb\./.test(h)?'Facebook':/t\.me|telegram/.test(h)?'Telegram':/lalafo/.test(h)?'lalafo':h};
+function aiWho(c){const L=[c.page&&'Страница: '+c.page,c.dev&&'Устройство: '+c.dev,c.geo&&'Откуда: '+c.geo,c.ip&&'IP: '+c.ip,'Пришёл: '+(c.ref?aiRef(c.ref):'напрямую или из закладки')].filter(Boolean);return `<p class="muted small" style="margin:0 0 8px;overflow-wrap:anywhere">${L.map(esc).join(' · ')}</p>`}
 function aiListHtml(){const list=aiShown().slice(0,300);
   if(!list.length)return `<tr><td colspan="6" class="muted">${S.aiL&&S.aiL.length?'За этот период разговоров нет — выберите другой период или уберите поиск.':'Пока нет разговоров. Они появятся здесь, как только клиенты начнут писать консультанту на сайте.'}</td></tr>`;
   return list.map(c=>{const op=S.aiOpen===c.id;const f=c.turns.find(t=>t.q)||c.turns[0];const fl=[...c.flags];
-    return `<tr class="jrow" tabindex="0" data-act="ai-open" data-id="${esc(c.id)}" aria-expanded="${op}"><td>${dt(c.start)}</td><td><b>${esc(String(f.q||'').slice(0,140))}</b>${c.turns.length>1?`<span class="psku">ещё ${c.turns.length-1}: ${esc(c.turns.slice(1).map(t=>String(t.q).slice(0,40)).join(' · ').slice(0,140))}</span>`:''}</td><td class="num">${c.turns.length}</td><td class="num">${c.total?money(c.total):'—'}</td><td>${fl.map(aiChip).join(' ')}</td><td class="num"><button class="x" data-act="ai-del" data-id="${esc(c.id)}" aria-label="Удалить разговор" title="Удалить разговор">×</button></td></tr>
-    ${op?`<tr class="jdet"><td colspan="6">${c.page?`<p class="muted small" style="margin:0 0 8px">Страница: ${esc(c.page)}</p>`:''}${c.turns.map(aiTurn).join('')}</td></tr>`:''}`}).join('')}
+    return `<tr class="jrow" tabindex="0" data-act="ai-open" data-id="${esc(c.id)}" aria-expanded="${op}"><td>${dt(c.start)}${c.dev?`<span class="psku">${esc(c.dev.split(' · ').slice(0,3).join(' · '))}</span>`:''}</td><td><b>${esc(String(f.q||'').slice(0,140))}</b>${c.turns.length>1?`<span class="psku">ещё ${c.turns.length-1}: ${esc(c.turns.slice(1).map(t=>String(t.q).slice(0,40)).join(' · ').slice(0,140))}</span>`:''}</td><td class="num">${c.turns.length}</td><td class="num">${c.total?money(c.total):'—'}</td><td>${fl.map(aiChip).join(' ')}</td><td class="num"><button class="x" data-act="ai-del" data-id="${esc(c.id)}" aria-label="Удалить разговор" title="Удалить разговор">×</button></td></tr>
+    ${op?`<tr class="jdet"><td colspan="6">${aiWho(c)}${c.turns.map(aiTurn).join('')}</td></tr>`:''}`}).join('')}
 // все разговоры выбранного периода одним текстовым файлом — чтобы отдать на проверку
 function aiDownload(){const from=aiPeriod();const list=aiConvs().filter(c=>Date.parse(c.end)>=from).slice().reverse();
   const L=[`Разговоры с ИИ-консультантом bestcomp.kg — ${list.length} шт., выгружено ${dt(now())}`];
   list.forEach((c,i)=>{L.push('',`==================== РАЗГОВОР ${i+1} · ${dt(c.start)} · страница ${c.page||'—'}${[...c.flags].length?' · '+[...c.flags].join(', '):''}`);
+    if(c.dev||c.geo||c.ref)L.push(`  кто: ${[c.dev,c.geo,c.ip&&'IP '+c.ip,c.ref&&'пришёл: '+aiRef(c.ref)].filter(Boolean).join(' · ')}`);
     for(const t of c.turns){L.push('',`КЛИЕНТ (${dt(t.at)}): ${t.q}`,`КОНСУЛЬТАНТ [${t.model||''}] ${(t.flags||[]).join(', ')}: ${t.a}`);
       for(const x of t.parts||[])L.push(`  ${x.s}: ${x.n} — ${x.p}${x.q>1?' ×'+x.q:''}`);if(t.total)L.push(`  ИТОГО ${t.total} сом`);
       for(const x of t.cards||[])L.push(`  карточка: ${x.n} — ${x.p}`);if(t.steps)L.push(`  ход: ${t.steps}`)}});
@@ -3055,6 +3060,8 @@ function vAiChat(){if(!S.isOwner)return '<section class="pane"><div class="empty
      <div><span class="muted small">Что ищут:</span> ${chips(st.topics)}</div>
      <div><span class="muted small">Игры:</span> ${chips(st.games,1)}</div>
      <div><span class="muted small">Бюджеты:</span> ${chips(st.bud)}</div>
+     ${st.devs.length?`<div><span class="muted small">Устройства:</span> ${chips(st.devs)}</div>`:''}
+     <div><span class="muted small">Откуда пришли:</span> ${chips(st.refs)}</div>
      ${st.miss.length?`<div><span class="muted small">Спрашивали, но нет в каталоге:</span> ${st.miss.map(q=>`<span class="chip">${esc(String(q).slice(0,60))}</span>`).join(' ')}</div>`:''}</div>`:''}
    <div class="row" style="gap:8px;flex-wrap:wrap;margin:0 0 10px"><input id="aiQ" class="search" style="margin:0;flex:1;min-width:200px" data-in="aiq" placeholder="Поиск по разговорам: ноутбук, RTX 3060, монитор…" value="${esc(S.aiQ||'')}"><button class="btn" data-act="ai-bad" aria-pressed="${!!S.aiBad}">${S.aiBad?'✓ ':''}Только с проблемами</button><button class="btn ghost" data-act="ai-dl" title="Все разговоры выбранного периода одним файлом">Скачать для проверки</button>${(S.aiQ||'').trim()||S.aiBad?'<button class="btn ghost" data-act="ai-delall" style="color:var(--bad)" title="Удалить все разговоры, которые сейчас показаны в списке">Удалить найденные</button>':''}</div>
    <div class="tbl"><table><thead><tr><th>Начало</th><th>Вопрос клиента</th><th class="num">Ответов</th><th class="num">Сумма</th><th>Отметки</th><th></th></tr></thead><tbody id="aiList">${aiListHtml()}</tbody></table></div>
