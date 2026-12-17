@@ -264,7 +264,7 @@ label.sn input{width:auto}
     <div class="side-foot">
       <label class="field" for="curWh"><span>Склад по умолчанию</span><select id="curWh" data-ch="curwh"></select></label>
       <span class="who" id="who"></span>
-      <span class="muted" style="font-size:11px">Версия от 17.12.2026 23:50</span>
+      <span class="muted" style="font-size:11px">Версия от 17.12.2026 23:58</span>
     </div>
   </aside>
   <div class="main">
@@ -1099,7 +1099,8 @@ async function saveClaim(oid,k){const o=S.all.find(x=>x.id===oid);if(!o)return;c
   const ref=S.db.collection('claims').doc();
   if(await guard(()=>ref.set(c),'Товар принят по гарантии','warranty')){closeModal(true);S.clOpen=ref.id;S.wQ='';render();showClaimDoc({id:ref.id,...c})}}
 function claimDetail(c){const src=S.all.find(x=>x.id===c.src);const done=c.status==='ready';
-  return `<div class="wcard" style="margin-bottom:8px"><div><span>Неисправность</span>${esc(c.problem)}</div><div><span>Комплектность</span>${esc(c.kit||'—')}</div><div><span>Внешний вид</span>${esc(c.look||'—')}</div><div><span>Продажа</span>${src?docNo(src)+' от '+ds(src.at):'—'}</div><div><span>Гарантия до</span>${c.until?ds(c.until):'—'}${c.expired?' <span class="chip out">истекла</span>':''}</div>${c.contact?`<div><span>Контакт</span>${esc(c.contact)}</div>`:''}${c.newSn?`<div><span>Выдан взамен</span>S/N ${esc(c.newSn)}</div>`:''}</div>
+  return `<div class="wcard" style="margin-bottom:8px"><div><span>Неисправность</span>${esc(c.problem)}</div><div><span>Комплектность</span>${esc(c.kit||'—')}</div><div><span>Внешний вид</span>${esc(c.look||'—')}</div><div><span>Продажа</span>${src?docNo(src)+' от '+ds(src.at):'—'}</div><div><span>Гарантия до</span>${c.until?ds(c.until):'—'}${c.expired?' <span class="chip out">истекла</span>':''}</div>${c.contact?`<div><span>Контакт</span>${esc(c.contact)}</div>`:''}${c.newSn?`<div><span>Выдан взамен</span>S/N ${esc(c.newSn)}</div>`:''}${can('cost')?(()=>{const w=S.sales.find(x=>x.type==='wx'&&x.claim===c.id);if(!w)return '';const out=(w.items||[]).reduce((a,i,k)=>a+num(i.q)*icost(w,k),0),bk=num(S.wxBk?.[w.id]),d=out-bk;
+   return `<div><span>Замена обошлась</span><b class="${d>0.004?'debt':''}">${money(d)}</b><small class="muted"> — выдано ${pname(w.items?.[0]?.p)===pname(c.p)?'':'«'+esc(pname(w.items?.[0]?.p))+'» '}на ${money(out)}, неисправный принят на склад по ${money(bk)}</small></div>`})():''}</div>
   ${S.pca[c.sn]?`<details style="margin:4px 0 8px"><summary class="small">Комплектация компьютера</summary><div class="tbl"><table><tbody>${pcCompRows(S.pcComp[c.sn]||[])}</tbody></table></div></details>`:''}
   <div class="hist">${(c.hist||[]).map(h=>`<div><b>${dt(h.at)}</b> · ${esc((CST[h.st]||[h.st])[0])}${h.res?' · '+RES[h.res]:''}${h.note?' — '+esc(h.note):''}</div>`).join('')}</div>
   ${c.status==='closed'?'':`<div class="stack" style="gap:8px">
