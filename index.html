@@ -264,7 +264,7 @@ label.sn input{width:auto}
     <div class="side-foot">
       <label class="field" for="curWh"><span>Склад по умолчанию</span><select id="curWh" data-ch="curwh"></select></label>
       <span class="who" id="who"></span>
-      <span class="muted" style="font-size:11px">Версия от 17.12.2026 23:58</span>
+      <span class="muted" style="font-size:11px">Версия от 18.12.2026 14:55</span>
     </div>
   </aside>
   <div class="main">
@@ -3643,14 +3643,21 @@ function sitePcs(cfg){const out=[];if(!S.pca||!siteStockReady())return out;const
   for(const sn in S.pca){const o=S.pca[sn];if(!pcIn(sn)||!SW.has(pcWh(sn)))continue;if(/^Тестовая сборка/i.test(o.party||''))continue;
     const pr=pcPrice(sn);if(!(pr>0))continue;
     const parts=(S.pcComp?.[sn]||[]).map(i=>String(pname(i.p)).slice(0,140)+(num(i.q)>1?' ×'+q3(i.q):'')).slice(0,14);
-    const w=pWTxt(o.out.p);out.push({sn,n:String(pname(o.out.p)||'Компьютер').slice(0,120),cfg:String(o.party||'').slice(0,300),parts,p:r2(pr),at:o.at||'',...(w?{w}:{})})}
-  return out.sort((a,b)=>b.at.localeCompare(a.at)).slice(0,40)}
+    const w=pWTxt(o.out.p);out.push({sn,mp:o.out.p,n:String(pname(o.out.p)||'Компьютер').slice(0,120),cfg:String(o.party||'').slice(0,300),parts,p:r2(pr),at:o.at||'',...(w?{w}:{})})}
+  // одинаковые сборки (та же модель, тот же состав, та же цена) — одна карточка на сайте с количеством «осталось N шт»
+  const G=new Map();for(const x of out.sort((a,b)=>b.at.localeCompare(a.at))){const k=x.mp+'|'+x.p+'|'+x.parts.slice().sort().join('¦');const g=G.get(k);if(g){g.q++;if(g.sns.length<60)g.sns.push(x.sn)}else G.set(k,{...x,q:1,sns:[x.sn]})}
+  return [...G.values()].map(({mp,...x})=>x.q>1?x:(delete x.sns,delete x.q,x)).slice(0,40)}
+const sitePcsSig=L=>(L||[]).map(r=>(r.sns||[r.sn]).slice().sort().join(',')+':'+r.p).sort().join('|');
+// продали или собрали ещё одну такую же — обновить сайт (не чаще раза в 10 минут)
+function sitePcsCheck(){if(!S.isOwner||!S.siteCfg||!S.sitePcsDoc||S.busy)return;if(Date.now()-(S.sitePcsAt||0)<600e3)return;
+  const cur=sitePcsSig(sitePcs(S.siteCfg));if(!cur&&!S.sitePcsDoc.rows?.length)return;if(cur===sitePcsSig(S.sitePcsDoc.rows))return;S.sitePcsAt=Date.now();calcLoad();siteAuto()}
 function siteCounts(){const key=(S.pll||[]).map(l=>l.id+':'+(S.plr[l.id]?.v||'')+':'+(S.plr[l.id]?.rows?1:0)).join('|');
   if(S.siteCnt?.key===key)return S.siteCnt.c;const c=SITE_NAMES.map(()=>0);for(const x of siteRows())c[x.c]++;S.siteCnt={key,c};return c}
 const siteOwnCnt=whIds=>siteOwn(whIds).length;
 function siteLoad(){if(S.siteSub||!S.db||!S.isOwner)return;S.siteSub=true;
   S.db.doc('sitecfg/main').onSnapshot(d=>{S.siteCfg=d.exists?d.data():null;siteStale()},()=>{});
-  S.db.doc('sitecat/meta').onSnapshot(d=>{S.siteMeta=d.exists?d.data():null;siteStale();if(S.tab==='calc'&&$('#modal').hidden&&!typing())render()},()=>{})}
+  S.db.doc('sitecat/meta').onSnapshot(d=>{S.siteMeta=d.exists?d.data():null;siteStale();if(S.tab==='calc'&&$('#modal').hidden&&!typing())render()},()=>{});
+  S.db.doc('sitecat/pcs').onSnapshot(d=>{S.sitePcsDoc=d.exists?d.data():{rows:[]}},()=>{});setInterval(()=>{try{sitePcsCheck()}catch(e){}},120e3)}
 // Остатки складов меняются при продажах: если каталог на сайте старше 3 часов — обновить при входе владельца
 function siteStale(){if(S.siteStaleDone||!S.isOwner||!S.siteCfg?.whs?.length||!S.siteMeta?.at)return;
   if(Date.now()-Date.parse(S.siteMeta.at)<3*3600e3)return;S.siteStaleDone=true;calcLoad();siteAuto()}
@@ -3690,7 +3697,8 @@ async function sitePublish(auto){if(!S.isOwner||!S.db)return false;
   const ok=await guard(async()=>{if(!auto)await db.doc('sitecfg/main').set(cfg);
     for(let k=0;k<parts.length;k++)await db.doc('sitecat/c'+k).set({rows:parts[k]});
     const pcs=sitePcs(cfg);let budget=880000-JSON.stringify(pcs).length*2;
-    const ph=await Promise.all(pcs.map(x=>db.doc('pcphotos/'+x.sn).get().then(d=>d.exists?d.data():null).catch(()=>null)));
+    // у группы одинаковых сборок карточка берёт фото из той, у которой они есть
+    const ph=await Promise.all(pcs.map(async x=>{for(const sn of (x.sns||[x.sn])){const d=await db.doc('pcphotos/'+sn).get().then(d=>d.exists?d.data():null).catch(()=>null);if(d&&((d.imgs||[]).length||d.thumb)){x.sn=sn;return d}}return null}));
     pcs.forEach((x,i)=>{const d=ph[i];if(!d)return;if(d.desc){x.desc=String(d.desc).slice(0,2000);budget-=x.desc.length*2}x.np=(d.imgs||[]).length;if(d.thumb&&budget-d.thumb.length>0){x.th=d.thumb;budget-=d.thumb.length}});
     await db.doc('sitecat/pcs').set({at:now(),rows:pcs});
     // обложки для карточек на сайте (pcthumbs) — дописать для сборок, где их ещё нет
