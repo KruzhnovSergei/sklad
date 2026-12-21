@@ -3008,7 +3008,8 @@ function aiLoad(){if(S.aiSub||!S.db||!S.isOwner)return;S.aiSub=true;
     if(S.tab==='aichat'&&$('#modal').hidden&&!typing())scheduleRender()},e=>{S.aiErr=e?.code||'err';S.aiL=S.aiL||[];if(S.tab==='aichat')render()})}
 function aiConvs(){if(S._aiConv&&S._aiConv.src===S.aiL)return S._aiConv.list;const L=(S.aiL||[]).slice().sort((a,b)=>a.at.localeCompare(b.at));const open=new Map(),out=[];
   for(const t of L){const k=t.cid||('x'+t.id);let c=open.get(k);
-    if(t.turn===-1){if(c){(c.clicks=c.clicks||[]).push(t);for(const f of t.flags||[])c.flags.add(f)}continue} // нажатие кнопки заказа — к последнему разговору клиентаif(!c||Date.parse(t.at)-Date.parse(c.end)>3*3600e3){c={id:t.id,cid:t.cid,start:t.at,end:t.at,turns:[],flags:new Set(),page:t.page||'',dev:t.dev||'',geo:t.geo||'',ip:t.ip||'',ref:t.ref||''};open.set(k,c);out.push(c)}
+    if(t.turn===-1){if(c){(c.clicks=c.clicks||[]).push(t);for(const f of t.flags||[])c.flags.add(f)}continue} /* нажатие кнопки заказа — к последнему разговору клиента */
+   if(!c||Date.parse(t.at)-Date.parse(c.end)>3*3600e3){c={id:t.id,cid:t.cid,start:t.at,end:t.at,turns:[],flags:new Set(),page:t.page||'',dev:t.dev||'',geo:t.geo||'',ip:t.ip||'',ref:t.ref||''};open.set(k,c);out.push(c)}
     c.turns.push(t);c.end=t.at;if(!c.dev&&t.dev){c.dev=t.dev;c.geo=t.geo||'';c.ip=t.ip||''}if(!c.ref&&t.ref)c.ref=t.ref;for(const f of t.flags||[])c.flags.add(f);if(t.total>0)c.total=t.total}
   out.sort((a,b)=>b.end.localeCompare(a.end));S._aiConv={src:S.aiL,list:out};return out}
 const AI_BAD=['ошибка','резерв','исправлено','нет в каталоге'];
