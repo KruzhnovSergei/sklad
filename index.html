@@ -3647,7 +3647,9 @@ function siteOwn(whIds){const W=saleWhs().filter(w=>(whIds||[]).includes(w.id));
 function sitePcs(cfg){const out=[];if(!S.pca||!siteStockReady())return out;const SW=new Set(saleWhs().map(w=>w.id));
   for(const sn in S.pca){const o=S.pca[sn];if(!pcIn(sn)||!SW.has(pcWh(sn)))continue;if(/^Тестовая сборка/i.test(o.party||''))continue;
     const pr=pcPrice(sn);if(!(pr>0))continue;
-    const parts=(S.pcComp?.[sn]||[]).map(i=>String(pname(i.p)).slice(0,140)+(num(i.q)>1?' ×'+q3(i.q):'')).slice(0,14);
+    // одинаковые детали складываем (две планки отдельными строками = «×2»): сборки сравниваются по полному составу
+    const pq=new Map();for(const i of S.pcComp?.[sn]||[]){const nm=String(pname(i.p)).slice(0,140);pq.set(nm,(pq.get(nm)||0)+(num(i.q)||1))}
+    const parts=[...pq].map(([nm,q])=>nm+(q>1?' ×'+q3(q):'')).slice(0,40);
     const w=pWTxt(o.out.p);out.push({sn,mp:o.out.p,n:String(pname(o.out.p)||'Компьютер').slice(0,120),cfg:String(o.party||'').slice(0,300),parts,p:r2(pr),at:o.at||'',...(w?{w}:{})})}
   // одинаковые сборки (та же модель, тот же состав, та же цена) — одна карточка на сайте с количеством «осталось N шт»
   const G=new Map();for(const x of out.sort((a,b)=>b.at.localeCompare(a.at))){const k=x.mp+'|'+x.p+'|'+x.parts.slice().sort().join('¦');const g=G.get(k);if(g){g.q++;if(g.sns.length<60)g.sns.push(x.sn)}else G.set(k,{...x,q:1,sns:[x.sn]})}
