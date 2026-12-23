@@ -264,7 +264,7 @@ label.sn input{width:auto}
     <div class="side-foot">
       <label class="field" for="curWh"><span>Склад по умолчанию</span><select id="curWh" data-ch="curwh"></select></label>
       <span class="who" id="who"></span>
-      <span class="muted" style="font-size:11px">Версия от 18.12.2026 14:55</span>
+      <span class="muted" style="font-size:11px">Версия от 23.12.2026 17:18</span>
     </div>
   </aside>
   <div class="main">
@@ -468,27 +468,32 @@ function derive0(){
   {const asc=(a,b)=>(a.at||'').localeCompare(b.at||'')||a.id.localeCompare(b.id);const m={},cnt={};const num_=(arr,key)=>{for(const x of [...arr].sort(asc)){const k=key(x);cnt[k]=(cnt[k]||0)+1;m[x.id]=String(cnt[k]).padStart(5,'0')}};
    num_([...S.ops,...S.sales,...S.spays].filter(x=>x.type),seqKey);num_(S.posL||[],()=>'po');num_(S.claims||[],()=>'cl');S.seqMap=m}
   S.all=[...S.ops,...S.sales,...S.spays].sort((a,b)=>(b.at||'').localeCompare(a.at||''));
-  const CL={},CO={},LS={},WB={},RV={},RL={},RC={};const lg=(p,o,q,c,t)=>{(CL[p]??=[]).push({o,q,c,t})};const olg=(p,o,q,c,t,pr)=>{(CO[p]??=[]).push({o,q,c,t,pr})};const st={},inQ={},inS={},snLoc={},snH={},debt={},last={},ic={},retQ={},retSn={},pca={},cin={},pcu={},comp={};
+  const CL={},CO={},LS={},WB={},RV={},RL={},RC={};const lg=(p,o,q,c,t)=>{const e={o,q,c,t};(CL[p]??=[]).push(e);pend.push([p,e])};const olg=(p,o,q,c,t,pr)=>{(CO[p]??=[]).push({o,q,c,t,pr})};const st={},inQ={},inS={},snLoc={},snH={},debt={},last={},ic={},retQ={},retSn={},pca={},cin={},pcu={},comp={};
   const add=(w,p,q)=>{if(!w)return;(st[w]??={});st[w][p]=(st[w][p]||0)+q};
   const bp=p=>num(S.costs[p]?.buyPrice??S.P[p]?.buyPrice);
-  const avgNow=p=>inQ[p]>0?inS[p]/inQ[p]:bp(p);
-  for(let k=S.all.length-1;k>=0;k--){const o=S.all[k];
+  /* Себестоимость — скользящая средняя: inQ/inS = количество и стоимость того, что сейчас на всех складах.
+     Приход меняет среднюю, расход уходит по текущей средней и её не меняет. LA — последняя средняя, когда остаток 0. */
+  const LA={},pend=[];
+  const avgNow=p=>inQ[p]>0.0005?inS[p]/inQ[p]:(LA[p]??bp(p));
+  const outC=(p,q,c)=>{if(!p||!q)return;const a=avgNow(p);inQ[p]=(inQ[p]||0)-q;inS[p]=(inS[p]||0)-q*c;if(inQ[p]<=0.0005){LA[p]=a;inQ[p]=0;inS[p]=0}};
+  const flush=()=>{for(const [p,e] of pend){e.a=avgNow(p);e.h=r3(inQ[p]||0)}pend.length=0};
+  for(let k=S.all.length-1;k>=0;k--){flush();const o=S.all[k];
     if(o.type==='pay'){if(o.cust)debt[o.cust]=(debt[o.cust]||0)-num(o.amount);continue}
     if((o.type==='mod'||o.type==='dis')&&pca[o.pc]){const pc=o.pc,op=pca[pc].out.p;const parts=comp[pc]||(comp[pc]=[]);let dc=0;
       const back=x=>{const q=num(x.q);add(o.wh,x.p,q);const c=avgNow(x.p);lg(x.p,o,q,c,o.type==='dis'?'Разборка ПК '+pc:'Снято со сборки '+pc);inQ[x.p]=(inQ[x.p]||0)+q;inS[x.p]=(inS[x.p]||0)+q*c;dc-=q*c;for(const z of (x.sn||[])){snLoc[z]={p:x.p,wh:o.wh};delete cin[z];(snH[z]??=[]).push({o,p:x.p})}for(const r of (x.rsn||[]))delete cin[r]};
-      if(o.type==='dis'){for(const x of parts)back(x);comp[pc]=[];add(o.wh,op,-1);lg(op,o,-1,num(pcu[pc]),'Разобран ПК '+pc);inQ[op]=(inQ[op]||0)-1;inS[op]=(inS[op]||0)-num(pcu[pc]);delete snLoc[pc]}
+      if(o.type==='dis'){for(const x of parts)back(x);comp[pc]=[];add(o.wh,op,-1);lg(op,o,-1,num(pcu[pc]),'Разобран ПК '+pc);if(snLoc[pc])outC(op,1,num(pcu[pc]));delete snLoc[pc]}
       else{for(const x of (o.rem||[])){back(x);
           if((x.sn||[]).length){for(const z of x.sn){const i=parts.findIndex(y=>(y.sn||[]).includes(z));if(i>=0)parts.splice(i,1)}}
           else{let left=num(x.q);for(let i=parts.length-1;i>=0&&left>0;i--){const y=parts[i];if(y.p!==x.p||(y.sn||[]).length)continue;const t=Math.min(left,num(y.q));y.q=r3(num(y.q)-t);left-=t;if((x.rsn||[]).length)y.rsn=(y.rsn||[]).filter(r=>!x.rsn.includes(r));if(y.q<=0)parts.splice(i,1)}}}
-        for(const x of (o.add||[])){const q=num(x.q);add(o.wh,x.p,-q);dc+=q*avgNow(x.p);olg(x.p,o,q,avgNow(x.p),'Поставлено в сборку '+pc);for(const z of (x.sn||[])){delete snLoc[z];cin[z]=pc;(snH[z]??=[]).push({o,p:x.p})}for(const r of (x.rsn||[]))cin[r]=pc;
-          const c=avgNow(x.p);if((x.sn||[]).length)for(const z of x.sn)parts.push({p:x.p,q:1,sn:[z],c});else parts.push({p:x.p,q,rsn:[...(x.rsn||[])],c})}
-        pcu[pc]=num(pcu[pc])+dc;inS[op]=(inS[op]||0)+dc;if(!snLoc[pc]&&LS[pc]&&Math.abs(dc)>0.004){const L=LS[pc];ic[L.k]=num(ic[L.k])+dc/L.q}if(Math.abs(dc)>0.004)lg(op,o,0,dc,'Изменение сборки '+pc)}
+        for(const x of (o.add||[])){const q=num(x.q);add(o.wh,x.p,-q);const ca=avgNow(x.p);dc+=q*ca;olg(x.p,o,q,ca,'Поставлено в сборку '+pc);outC(x.p,q,ca);for(const z of (x.sn||[])){delete snLoc[z];cin[z]=pc;(snH[z]??=[]).push({o,p:x.p})}for(const r of (x.rsn||[]))cin[r]=pc;
+          const c=ca;if((x.sn||[]).length)for(const z of x.sn)parts.push({p:x.p,q:1,sn:[z],c});else parts.push({p:x.p,q,rsn:[...(x.rsn||[])],c})}
+        pcu[pc]=num(pcu[pc])+dc;if(snLoc[pc])inS[op]=(inS[op]||0)+dc;if(!snLoc[pc]&&LS[pc]&&Math.abs(dc)>0.004){const L=LS[pc];ic[L.k]=num(ic[L.k])+dc/L.q}if(Math.abs(dc)>0.004)lg(op,o,0,dc,'Изменение сборки '+pc)}
       (snH[pc]??=[]).push({o,p:op});continue}
     if(o.type==='sale'&&o.cust){debt[o.cust]=(debt[o.cust]||0)+num(o.total)-num(o.paid??o.total);last[o.cust]=o.at}
     const oc=o.type==='in'?S.opc[o.id]:null;
     if(o.type==='ret'&&o.sale)(o.items||[]).forEach(it=>{const key=o.sale+':'+it.k;retQ[key]=(retQ[key]||0)+num(it.q);(retSn[key]??=[]).push(...(it.sn||[]))});
     /* ремонт / доработка товара: детали со склада и работа мастера добавляются к себестоимости этого товара */
-    if(o.type==='rep'){let C=0;(o.items||[]).forEach((it,j)=>{const q=num(it.q);const us=(it.sn||[]).filter(x=>pcu[x]!=null);const c=us.length&&us.length===q?us.reduce((a,x)=>a+pcu[x],0)/us.length:avgNow(it.p);ic[o.id+':'+j]=c;C+=q*c;add(o.wh,it.p,-q);olg(it.p,o,q,c,'В ремонт: '+(S.P[o.p]?.name||'')+(o.sn?' S/N '+o.sn:''));
+    if(o.type==='rep'){let C=0;(o.items||[]).forEach((it,j)=>{const q=num(it.q);const us=(it.sn||[]).filter(x=>pcu[x]!=null);const c=us.length&&us.length===q?us.reduce((a,x)=>a+pcu[x],0)/us.length:avgNow(it.p);ic[o.id+':'+j]=c;C+=q*c;add(o.wh,it.p,-q);outC(it.p,q,c);olg(it.p,o,q,c,'В ремонт: '+(S.P[o.p]?.name||'')+(o.sn?' S/N '+o.sn:''));
         for(const z of (it.sn||[])){delete snLoc[z];(snH[z]??=[]).push({o,p:it.p})}});
       C+=num(o.labor);RC[o.id]=C;if(o.p&&S.P[o.p]){inS[o.p]=(inS[o.p]||0)+C;lg(o.p,o,0,C,'Ремонт'+(o.sn?' S/N '+o.sn:'')+(num(o.labor)?' (работа '+NF.format(num(o.labor))+')':''));if(o.sn){if(pcu[o.sn]!=null)pcu[o.sn]+=C;(snH[o.sn]??=[]).push({o,p:o.p})}}
       continue}
@@ -501,10 +506,11 @@ function derive0(){
       continue}
     (o.items||[]).forEach((it,j)=>{const q=num(it.q);
       if(o.type==='in'){add(o.wh,it.p,q);const pr=num(oc?.items?.[j]?.price??it.price??bp(it.p));ic[o.id+':'+j]=pr;lg(it.p,o,q,pr,o.buy||o.buyRef?'Скупка':'Приход');inQ[it.p]=(inQ[it.p]||0)+q;inS[it.p]=(inS[it.p]||0)+q*pr}
-      else{const us=(it.sn||[]).filter(x=>pcu[x]!=null);ic[o.id+':'+j]=us.length&&us.length===num(it.q)?us.reduce((a,x)=>a+pcu[x],0)/us.length:avgNow(it.p);
+      else{const us=(it.sn||[]).filter(x=>pcu[x]!=null);const sc0=o.type==='ret'&&o.sale&&it.k!=null?ic[o.sale+':'+it.k]:null;ic[o.id+':'+j]=sc0!=null?num(sc0):us.length&&us.length===num(it.q)?us.reduce((a,x)=>a+pcu[x],0)/us.length:avgNow(it.p);
         /* ПК, проданный целиком: изменения сборки после продажи (добавили/сняли деталь) относятся к этой продаже */
         if(o.type==='sale'&&us.length&&us.length===num(it.q))for(const z of us)LS[z]={k:o.id+':'+j,q:num(it.q)};else if(o.type==='ret'&&o.restock)for(const z of (it.sn||[]))delete LS[z];
         {const c=ic[o.id+':'+j];if(o.type==='sale')olg(it.p,o,q,c,(o.inv?'Расходная накладная':'Продажа')+(o.cust?' · '+(S.C[o.cust]?.name||''):''),q?isum(it)/q:0);else if(o.type==='off')olg(it.p,o,q,c,o.cret?'Возврат поставщику':'Списание'+(o.party?' · '+o.party:''));else if(o.type==='wx')olg(it.p,o,q,c,'Обмен по гарантии');else if(o.type==='rma'){olg(it.p,o,q,c,'Брак отправлен поставщику '+(S.SP?.[o.supp]?.name||''));RV[o.id]=(RV[o.id]||0)+q*c}else if(o.type==='asm')olg(it.p,o,q,c,'В сборку '+((o.out?.sn||[])[0]||''));else if(o.type==='ret'&&o.restock)olg(it.p,o,-q,c,'Возврат от покупателя')}
+        if(o.type==='sale'||o.type==='off'||o.type==='wx'||o.type==='rma'||o.type==='asm')outC(it.p,q,ic[o.id+':'+j]);else if(o.type==='ret'&&o.restock){inQ[it.p]=(inQ[it.p]||0)+q;inS[it.p]=(inS[it.p]||0)+q*num(ic[o.id+':'+j])}
         if(o.type==='sale'||o.type==='off'||o.type==='wx'||o.type==='rma')add(o.wh,it.p,-q);
         else if(o.type==='move'){add(o.wh,it.p,-q);add(o.toWh,it.p,q)}
         else if(o.type==='ret'&&o.restock)add(o.wh,it.p,q)
@@ -515,13 +521,14 @@ function derive0(){
     if(o.type==='asm'&&o.out){const op=o.out.p;const n=(o.out.sn||[]).length||1;const cs=(o.items||[]).reduce((a,it,j)=>a+num(it.q)*num(ic[o.id+':'+j]),0)+num(S.opc[o.id]?.labor);const unitC=cs/n;ic[o.id+':out']=cs;
       add(o.wh,op,n);lg(op,o,n,unitC,'Сборка');inQ[op]=(inQ[op]||0)+n;inS[op]=(inS[op]||0)+cs;for(const sn of (o.out.sn||[])){(snH[sn]??=[]).push({o,p:op});snLoc[sn]={p:op,wh:o.wh};pca[sn]=o;pcu[sn]=unitC;comp[sn]=mkParts(o.items,(o.items||[]).map((it,j)=>ic[o.id+':'+j]))}}
     /* обмен по гарантии: принятый неисправный экземпляр встаёт на тот же склад (потом его можно переместить на склад брака) */
-    if(o.type==='wx'&&o.back&&o.items?.[0]){const p=o.oldP||o.items[0].p,c=o.oldP&&o.oldP!==o.items[0].p&&inQ[p]>0?r2(inS[p]/inQ[p]):num(ic[o.id+':0']);add(o.wh,p,1);inQ[p]=(inQ[p]||0)+1;inS[p]=(inS[p]||0)+c;WB[o.id]=c;lg(p,o,1,c,'Принят неисправный по гарантии');
+    if(o.type==='wx'&&o.back&&o.items?.[0]){const p=o.oldP||o.items[0].p,c=o.oldP&&o.oldP!==o.items[0].p?r2(avgNow(p)):num(ic[o.id+':0']);add(o.wh,p,1);inQ[p]=(inQ[p]||0)+1;inS[p]=(inS[p]||0)+c;WB[o.id]=c;lg(p,o,1,c,'Принят неисправный по гарантии');
       if(o.oldSn&&!snLoc[o.oldSn]){snLoc[o.oldSn]={p,wh:o.wh};(snH[o.oldSn]??=[]).push({o,p})}}}
+  flush();
   {const CB={},SA={};for(const o of S.sales.filter(o=>o.cust&&(o.type==='sale'||o.type==='pay')).sort((a,b)=>(a.at||'').localeCompare(b.at||''))){const b0=CB[o.cust]||0;const b1=o.type==='sale'?b0+num(o.total)-num(o.paid??o.total):b0-num(o.amount);CB[o.cust]=b1;if(o.type==='sale'){const cov=r2((b1-b0)-(Math.max(0,b1)-Math.max(0,b0)));if(cov>0.004)SA[o.id]=cov}}S.saleAdv=SA}
   S.wxBk=WB;S.repC=RC;S.inQ=inQ;S.rmaV=RV;S.rmaL=RL;S.costLog=CL;S.costOut=CO;S.pca=pca;S.pcComp=comp;S.cin=cin;S.pcu=pcu;S.stock=st;S.snLoc=snLoc;S.snH=snH;S.debt=debt;S.lastBuy=last;S.ic=ic;S.retQ=retQ;S.retSn=retSn;
   consDerive();const sd={},sl={};for(const l of S.consLots)if(l.supp)sd[l.supp]=(sd[l.supp]||0)+l.sold*l.price;for(const o of S.ops){if(o.type!=='in'||!o.supp)continue;const oc=S.opc[o.id];if(oc&&!o.cons)sd[o.supp]=(sd[o.supp]||0)+num(oc.total)-num(oc.paid??oc.total);if(!sl[o.supp]||o.at>sl[o.supp])sl[o.supp]=o.at}
   for(const x of S.spays)sd[x.supp]=(sd[x.supp]||0)-num(x.amount);for(const o of S.ops)if(o.type==='in'&&o.supp&&o.ivst?.paid&&!o.cons)sd[o.supp]=(sd[o.supp]||0)-ivPrin(o);for(const o of S.ops)if(o.type==='rmar'&&o.res==='refund'&&o.how==='debt'&&o.supp)sd[o.supp]=(sd[o.supp]||0)-num(o.amount);for(const o of S.ops)if(o.type==='rep'&&o.master)sd[o.master]=(sd[o.master]||0)+num(o.labor)-num(o.paid);S.supDebt=sd;S.supLast=sl;
-  S.avg={};for(const p in inQ)if(inQ[p]>0)S.avg[p]=inS[p]/inQ[p];
+  S.avg={};for(const p of new Set([...Object.keys(inQ),...Object.keys(LA)]))S.avg[p]=avgNow(p);
   const aw=allowedWh();if(!S.curWh||!aw.some(w=>w.id===S.curWh))S.curWh=aw[0]?.id||null;
   try{S.iv=ivCompute()}catch(e){console.error(e);S.iv=null}S.ocRH=null;
 }
@@ -561,11 +568,11 @@ function vMyComm(){const C=S.myComm;if(!C)return `<div class="pane empty">Дан
   ${(C.pays||[]).length?`<section class="pane"><div class="pane-h"><h2>Мне выплачено</h2></div><table><tbody>${C.pays.slice(0,30).map(x=>`<tr><td>${dt(x.at)}</td><td class="muted">${esc(x.note)}</td><td class="num">${money(x.a)}</td></tr>`).join('')}</tbody></table></section>`:''}</div>`}
 /* «Откуда себестоимость»: все поступления товара, из которых сложилась средняя цена */
 function costHist(pid){const L=(S.costLog?.[pid]||[]).slice();const pr=S.P[pid];let Q=0,V=0;
-  const rows=L.map(x=>{Q+=x.q;V+=x.q?x.q*x.c:x.c;return{...x,Q,V}});const avg=Q>0?V/Q:0;const med=(()=>{const a=L.filter(x=>x.q>0&&(x.t==='Приход'||x.t==='Скупка')).map(x=>x.c).sort((a,b)=>a-b);return a.length?a[Math.floor((a.length-1)/2)]:0})();
+  const rows=L.map(x=>{Q+=x.q;V+=x.q?x.q*x.c:x.c;return{...x,Q,V}});const avg=cost(pid);const med=(()=>{const a=L.filter(x=>x.q>0&&(x.t==='Приход'||x.t==='Скупка')).map(x=>x.c).sort((a,b)=>a-b);return a.length?a[Math.floor((a.length-1)/2)]:0})();
   openModal(`<h2>Откуда себестоимость</h2><p class="muted small" style="margin-top:0">${esc(pr?.name||'')}</p>
-  <p class="small">Себестоимость — средняя цена всех поступлений этого товара за всё время (с доставкой): сумма всех поступлений ÷ их количество. Продажи её не меняют.</p>
-  ${L.length?`<div class="tbl" style="max-height:52vh;overflow:auto;flex:none"><table><thead><tr><th>Дата</th><th>Документ</th><th>Откуда</th><th class="num">Шт</th><th class="num">Цена за шт</th><th class="num">Сумма</th><th class="num">Средняя после</th></tr></thead><tbody>${rows.map(x=>{const odd=med>0&&x.q>0&&(x.t==='Приход'||x.t==='Скупка')&&(x.c>med*1.6||x.c<med/1.6);return `<tr${odd?' style="background:#FFF1D6"':''}><td>${ds(x.o.at)}</td><td class="mono"><button class="btn link" style="padding:0;font:inherit" data-act="cost-hist-open" data-id="${esc(x.o.id)}">${esc(docNo(x.o))}</button></td><td>${esc(x.t)}${x.o.supp?'<span class="psku">'+esc(sname(x.o.supp))+'</span>':''}</td><td class="num">${x.q?q3(x.q):'—'}</td><td class="num">${x.q?NF.format(r2(x.c)):'—'}${odd?' <span title="Сильно отличается от обычной цены">⚠️</span>':''}</td><td class="num">${NF.format(r2(x.q?x.q*x.c:x.c))}</td><td class="num muted">${x.Q>0?NF.format(r2(x.V/x.Q)):'—'}</td></tr>`}).join('')}</tbody>
-  <tfoot><tr><td colspan="3"><b>Итого</b></td><td class="num"><b>${q3(Q)}</b></td><td></td><td class="num"><b>${NF.format(r2(V))}</b></td><td class="num"><b>${NF.format(r2(avg))}</b></td></tr></tfoot></table></div>
+  <p class="small">Себестоимость — скользящая средняя (с доставкой): при каждом приходе средняя пересчитывается по тому, что в этот момент лежит на складах, плюс новый приход. Продажи, сборки и списания уходят по текущей средней и её не меняют. Если товар закончился, следующий приход задаёт себестоимость заново.</p>
+  ${L.length?`<div class="tbl" style="max-height:52vh;overflow:auto;flex:none"><table><thead><tr><th>Дата</th><th>Документ</th><th>Откуда</th><th class="num">Шт</th><th class="num">Цена за шт</th><th class="num">Сумма</th><th class="num" title="Остаток на всех складах после этого поступления">Остаток после</th><th class="num">Средняя после</th></tr></thead><tbody>${rows.map(x=>{const odd=med>0&&x.q>0&&(x.t==='Приход'||x.t==='Скупка')&&(x.c>med*1.6||x.c<med/1.6);return `<tr${odd?' style="background:#FFF1D6"':''}><td>${ds(x.o.at)}</td><td class="mono"><button class="btn link" style="padding:0;font:inherit" data-act="cost-hist-open" data-id="${esc(x.o.id)}">${esc(docNo(x.o))}</button></td><td>${esc(x.t)}${x.o.supp?'<span class="psku">'+esc(sname(x.o.supp))+'</span>':''}</td><td class="num">${x.q?q3(x.q):'—'}</td><td class="num">${x.q?NF.format(r2(x.c)):'—'}${odd?' <span title="Сильно отличается от обычной цены">⚠️</span>':''}</td><td class="num">${NF.format(r2(x.q?x.q*x.c:x.c))}</td><td class="num muted">${x.h!=null?q3(x.h):'—'}</td><td class="num muted">${x.a!=null?NF.format(r2(x.a)):'—'}</td></tr>`}).join('')}</tbody>
+  <tfoot><tr><td colspan="3"><b>Поступило всего</b></td><td class="num"><b>${q3(Q)}</b></td><td></td><td class="num"><b>${NF.format(r2(V))}</b></td><td class="num" title="Сейчас на складах">${q3(qtyAll(pid))}</td><td class="num"><b>${NF.format(r2(avg))}</b></td></tr><tr><td colspan="8" class="muted small">Себестоимость сейчас: <b>${NF.format(r2(avg))}</b></td></tr></tfoot></table></div>
   <p class="muted small" style="margin-top:6px">Жёлтым ⚠️ отмечены поступления, где цена сильно отличается от обычной — частая причина: в приходе указана сумма вместо цены за штуку, не то количество или неверно распределена доставка. Исправить: нажмите на номер документа → «Редактировать приход».</p>`:`<div class="empty">Поступлений нет — себестоимость берётся из закупочной цены в карточке товара: ${NF.format(r2(num(S.costs[pid]?.buyPrice??pr?.buyPrice)))}</div>`}
   ${(()=>{const O=(S.costOut?.[pid]||[]).slice().reverse();if(!O.length)return '';const T=O.reduce((a,x)=>({q:a.q+x.q,c:a.c+x.q*x.c,r:a.r+(x.pr?x.q*x.pr:0),rq:a.rq+(x.pr?x.q:0)}),{q:0,c:0,r:0,rq:0});
    return `<h3 style="margin:14px 0 4px">Расход — по какой себестоимости ушло</h3><div class="tbl" style="max-height:42vh;overflow:auto;flex:none"><table><thead><tr><th>Дата</th><th>Документ</th><th>Куда</th><th class="num">Шт</th><th class="num">Себест. за шт</th><th class="num">Сумма себест.</th><th class="num">Продано по</th><th class="num">Прибыль</th></tr></thead><tbody>${O.map(x=>`<tr><td>${ds(x.o.at)}</td><td class="mono"><button class="btn link" style="padding:0;font:inherit" data-act="cost-hist-open" data-id="${esc(x.o.id)}">${esc(docNo(x.o))}</button></td><td>${esc(x.t)}</td><td class="num">${q3(x.q)}</td><td class="num">${NF.format(r2(x.c))}</td><td class="num">${NF.format(r2(x.q*x.c))}</td><td class="num">${x.pr?NF.format(r2(x.pr)):'—'}</td><td class="num" style="color:${x.pr&&x.pr<x.c?'var(--bad)':'inherit'}">${x.pr?NF.format(r2(x.q*(x.pr-x.c))):'—'}</td></tr>`).join('')}</tbody>
