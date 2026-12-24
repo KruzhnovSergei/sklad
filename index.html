@@ -3718,7 +3718,7 @@ function siteOwn(whIds){const W=saleWhs().filter(w=>(whIds||[]).includes(w.id));
   for(const p of S.prod){if(p.archived||!p.name)continue;if(qtyIn(W,p.id)<=0)continue;
     // цена на сайте = цена продажи из карточки товара + наценка категории; без цены продажи товар на сайт не идёт
     const sp=num(p.sellPrice);if(!(sp>0))continue;
-    out.push({n:String(p.name).slice(0,300),p:sp,c:siteCat(String(p.name).toLowerCase(),pgroup(p).toLowerCase()),st:1})}return out}
+    out.push({n:String(p.name).slice(0,300),p:sp,c:siteCat(String(p.name).toLowerCase(),pgroup(p).toLowerCase()),st:1,...((S.optIdx||{})[p.id]?.d?{o:p.id}:{})})}return out}
 // Готовые сборки для главной страницы сайта: собранные ПК, которые сейчас на торговых складах
 function sitePcs(cfg){const out=[];if(!S.pca||!siteStockReady())return out;const SW=new Set(saleWhs().map(w=>w.id));
   for(const sn in S.pca){const o=S.pca[sn];if(!pcIn(sn)||!SW.has(pcWh(sn)))continue;if(/^Тестовая сборка/i.test(o.party||''))continue;
@@ -3769,10 +3769,12 @@ async function sitePublish(auto){if(!S.isOwner||!S.db)return false;
   const rnd=Math.max(1,num(cfg.round)||1);
   const rows=siteRows().map(x=>{const m=siteMk(cfg,SITE_NAMES[x.c],x.p);return{n:x.n,c:x.c,p:Math.ceil(r2(x.p*(1+num(m)/100))/rnd)*rnd}})
     .filter(x=>x.p>0);
+  // o — номер описания товара из оптового каталога: сайт берёт оттуда размеры корпусов и кулеров для подбора ПК
+  if(!S.optIdx){try{const d=await S.db.doc('optidx/main').get();S.optIdx=d.exists?d.data():{}}catch(e){}}
   const own=siteOwn(cfg.whs);if((cfg.whs||[]).length&&!siteStockReady()){if(!auto)toast('Остатки ещё загружаются, попробуйте через минуту');return false}
   if(own.length){const nk=x=>x.n.toLowerCase().replace(/\s+/g,' ').trim();const ON=new Set(own.map(nk));
     for(let i=rows.length-1;i>=0;i--)if(ON.has(nk(rows[i])))rows.splice(i,1);
-    for(const x of own){const m=siteMk(cfg,SITE_NAMES[x.c],x.p);rows.push({n:x.n,c:x.c,p:Math.ceil(r2(x.p*(1+num(m)/100))/rnd)*rnd,st:1})}}
+    for(const x of own){const m=siteMk(cfg,SITE_NAMES[x.c],x.p);rows.push({n:x.n,c:x.c,p:Math.ceil(r2(x.p*(1+num(m)/100))/rnd)*rnd,st:1,...(x.o?{o:x.o}:{})})}}
   rows.sort((a,b)=>a.c-b.c||a.n.localeCompare(b.n,'ru'));
   const parts=[];{let cur=[],sz=0;for(const x of rows){const b=JSON.stringify(x).length*2;if(cur.length&&sz+b>600000){parts.push(cur);cur=[];sz=0}cur.push(x);sz+=b}if(cur.length)parts.push(cur)}
   const cnt=SITE_NAMES.map(()=>0);for(const x of rows)cnt[x.c]++;const oldN=num(S.siteMeta?.chunks);const db=S.db;
