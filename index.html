@@ -264,7 +264,7 @@ label.sn input{width:auto}
     <div class="side-foot">
       <label class="field" for="curWh"><span>Склад по умолчанию</span><select id="curWh" data-ch="curwh"></select></label>
       <span class="who" id="who"></span>
-      <span class="muted" style="font-size:11px">Версия от 24.12.2026 15:10</span>
+      <span class="muted" style="font-size:11px">Версия от 25.12.2026 12:35</span>
     </div>
   </aside>
   <div class="main">
@@ -431,7 +431,21 @@ const ro=k=>can(k)?'':' disabled';
 const ckind=c=>c&&c.kind==='opt'?'opt':'retail';const CKIND={retail:'Розничный',opt:'Оптовый'};
 const cperm=k=>k==='opt'?'custopt':'customers';const custKind=()=>{const r=can('customers'),o=can('custopt');return r===o?null:r?'retail':'opt'};const visCust=()=>{const k=custKind();return k?S.cust.filter(c=>ckind(c)===k):S.cust};const canCust=k=>can(cperm(k));const canAnyCust=()=>can('customers')||can('custopt');
 const roC=()=>canAnyCust()?'':' disabled';
-const custOpt=(x,sel)=>`<option value="${esc(x.id)}"${sel?' selected':''}>${esc(x.name)}${ckind(x)==='opt'?' · опт':''}${debtOf(x.id)>0?' · долг '+NF.format(debtOf(x.id)):''}</option>`;
+const custQ=x=>[x.name,x.phone,String(x.phone||'').replace(/\D/g,''),x.inn,x.note].filter(Boolean).join(' ').toLowerCase().replace(/ё/g,'е');
+// поиск по списку покупателей: поле над <select>, подсказки по 2+ буквам (имя, фамилия, телефон, ИНН)
+const custSearch=(sel,ph)=>`<div class="cs-wrap" style="position:relative;flex:1 1 100%"><input data-ssel="${sel}" autocomplete="off" placeholder="${esc(ph||'🔍 Найти покупателя: 3–4 буквы имени, фамилии или цифры телефона')}" style="padding:7px 10px"><div class="cs-list results" hidden style="position:absolute;left:0;right:0;top:100%;z-index:30;max-height:320px;overflow:auto"></div></div>`;
+function csFilter(inp){const box=inp.parentElement.querySelector('.cs-list');const sel=document.getElementById(inp.dataset.ssel);if(!sel||!box)return;
+  const t=inp.value.toLowerCase().replace(/ё/g,'е').split(/\s+/).filter(Boolean);if(!t.length||t.join('').length<2){box.hidden=true;box.innerHTML='';return}
+  const M=[...sel.options].filter(o=>o.value&&t.every(w=>(o.dataset.q||o.text.toLowerCase()).includes(w))).slice(0,12);
+  box.innerHTML=M.length?M.map((o,i)=>`<button type="button" data-csv="${esc(o.value)}"${i===0?' aria-selected="true"':''}><span>${esc(o.text)}${o.dataset.ph?`<span class="psku">${esc(o.dataset.ph)}</span>`:''}</span></button>`).join(''):'<div class="empty" style="padding:10px 12px">Не найдено — проверьте написание или добавьте покупателя кнопкой «+»</div>';box.hidden=false}
+function csPick(inp,v){const sel=document.getElementById(inp.dataset.ssel);if(!sel)return;sel.value=v;inp.value='';const box=inp.parentElement.querySelector('.cs-list');if(box){box.hidden=true;box.innerHTML=''}sel.dispatchEvent(new Event('change',{bubbles:true}))}
+document.addEventListener('input',e=>{if(e.target.dataset?.ssel)csFilter(e.target)});
+document.addEventListener('keydown',e=>{const t=e.target;if(!t.dataset?.ssel)return;const box=t.parentElement.querySelector('.cs-list');if(e.key==='Escape'){t.value='';csFilter(t);return}
+  if(e.key==='Enter'){const b=box?.querySelector('[aria-selected="true"]')||box?.querySelector('[data-csv]');if(b){e.preventDefault();csPick(t,b.dataset.csv)}return}
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){const B=[...(box?.querySelectorAll('[data-csv]')||[])];if(!B.length)return;e.preventDefault();let i=B.findIndex(b=>b.getAttribute('aria-selected')==='true');B.forEach(b=>b.removeAttribute('aria-selected'));i=(i+(e.key==='ArrowDown'?1:-1)+B.length)%B.length;B[i].setAttribute('aria-selected','true');B[i].scrollIntoView({block:'nearest'})}});
+document.addEventListener('mousedown',e=>{const b=e.target.closest('[data-csv]');if(b){e.preventDefault();const inp=b.closest('.cs-wrap')?.querySelector('[data-ssel]');if(inp)csPick(inp,b.dataset.csv);return}
+  for(const w of document.querySelectorAll('.cs-wrap'))if(!w.contains(e.target)){const l=w.querySelector('.cs-list');if(l)l.hidden=true}});
+const custOpt=(x,sel)=>`<option value="${esc(x.id)}" data-q="${esc(custQ(x))}"${x.phone?` data-ph="${esc(x.phone)}"`:''}${sel?' selected':''}>${esc(x.name)}${ckind(x)==='opt'?' · опт':''}${debtOf(x.id)>0?' · долг '+NF.format(debtOf(x.id)):''}</option>`;
 const roA=()=>ro('catalog');
 const roS=()=>ro('sell');
 
@@ -722,7 +736,8 @@ function cartHtml(){
    ${maxD!=null?`<div class="muted small">Вы можете дать скидку до ${NF.format(maxD)}%</div>`:''}</div>
    <div class="total"><span>Итого<small class="muted" id="cEff"></small></span><b id="cartTotal"></b></div>
    <div class="stack" style="gap:10px">
-   <div class="row"><select id="custSel" data-ch="custsel" style="flex:1 1 160px${S.custSel?'':';border-color:var(--warn,#B4600B)'}" aria-label="Покупатель" required><option value="">— Выберите покупателя —</option>${cs.map(x=>custOpt(x,x.id===S.custSel)).join('')}</select><button class="btn ghost" data-act="cust-new" data-from="cart"${roC()}>+ Покупатель</button></div>
+   ${custSearch('custSel')}
+   <div class="row" style="margin-top:-4px"><select id="custSel" data-ch="custsel" style="flex:1 1 160px${S.custSel?'':';border-color:var(--warn,#B4600B)'}" aria-label="Покупатель" required><option value="">— Выберите покупателя —</option>${cs.map(x=>custOpt(x,x.id===S.custSel)).join('')}</select><button class="btn ghost" data-act="cust-new" data-from="cart"${roC()}>+ Покупатель</button></div>
    <div class="infobox" id="custInfo"></div>
    <div class="seg" role="group" aria-label="Способ оплаты">${Object.entries({...PAY,tumar:PAYL.tumar}).map(([k,v])=>`<button data-act="pay" data-v="${k}" aria-pressed="${S.pay===k}">${v}</button>`).join('')}</div>
    <div id="payAccBox">${accBox(S.pay,'cartAcc',S.pay==='tumar'?tumAcc():S.payAcc,'Куда поступит оплата')}</div><div id="tumBox"></div>
@@ -2884,7 +2899,7 @@ function vInvEdit(){const v=S.inv;const sc=can('cost');const o=v.doc;const lock=
   ${lock?'<div class="banner" style="margin:0">По этому документу уже был возврат или обмен — изменить его нельзя. Оформите возврат в разделе «Журнал».</div>':v.id&&!canEditSale()?'<div class="infobox">Изменять проведённые продажи может владелец или сотрудник с правом «Изменение проведённых продаж».</div>':v.id?`<div class="infobox">Создан ${dt(o.at)}${o.edited?`, изменён ${dt(o.edited.at)}`:''}. После сохранения остатки, долг покупателя и деньги пересчитаются автоматически.</div>`:''}
   <div class="row">
    <label class="field"><span>Склад</span><select id="invWh" data-ch="invwh"${dis}>${allowedWh().map(w=>`<option value="${esc(w.id)}"${w.id===v.wh?' selected':''}>${esc(w.name)}</option>`).join('')}</select></label>
-   <div class="field" style="flex:2 1 260px"><span>Покупатель</span><div class="row" style="gap:6px;flex-wrap:nowrap"><select id="invCust" data-ch="invcust"${dis}><option value="">Без покупателя</option>${cs.map(x=>custOpt(x,x.id===v.cust)).join('')}</select><button class="btn ghost" data-act="cust-new" data-from="inv" style="padding:8px 12px" aria-label="Новый покупатель"${roC()}${dis}>+</button></div></div>
+   <div class="field" style="flex:2 1 260px"><span>Покупатель</span>${dis?'':custSearch('invCust')}<div class="row" style="gap:6px;flex-wrap:nowrap;margin-top:${dis?0:6}px"><select id="invCust" data-ch="invcust"${dis}><option value="">Без покупателя</option>${cs.map(x=>custOpt(x,x.id===v.cust)).join('')}</select><button class="btn ghost" data-act="cust-new" data-from="inv" style="padding:8px 12px" aria-label="Новый покупатель"${roC()}${dis}>+</button></div></div>
    <label class="field" style="flex:0 1 170px"><span>Дата</span><input type="date" id="invDate" data-ch="invdate" value="${esc(v.date)}"${dis}></label></div>
   ${ro_?'':`<div class="row" style="align-items:flex-start"><select id="invG" data-ch="invg" style="flex:0 1 220px" aria-label="Группа">${groupOpts(v.g)}</select>
    <div style="flex:1 1 300px;position:relative"><input id="invQ2" data-in="invq2" value="${esc(v.q)}" placeholder="Добавить товар: название или артикул" autocomplete="off"><div id="invRes">${invResults()}</div></div></div>`}
