@@ -264,7 +264,7 @@ label.sn input{width:auto}
     <div class="side-foot">
       <label class="field" for="curWh"><span>Склад по умолчанию</span><select id="curWh" data-ch="curwh"></select></label>
       <span class="who" id="who"></span>
-      <span class="muted" style="font-size:11px">Версия от 25.12.2026 12:35</span>
+      <span class="muted" style="font-size:11px">Версия от 25.12.2026 12:50</span>
     </div>
   </aside>
   <div class="main">
@@ -3174,11 +3174,11 @@ function vSiteOrd(){const L=sordList();const f=S.sordF||'act';const cnt=k=>L.fil
     return `<tr class="jrow" tabindex="0" data-act="sord-open" data-id="${esc(o.id)}" aria-expanded="${op}"><td class="mono">${sordNo(o)}</td><td>${dt(o.at)}</td><td><b>${esc(o.name||(o.chat?'Клиент из '+o.chat:'—'))}</b><span class="psku">${esc(o.phone||(o.chat?'телефон в переписке':''))}</span></td><td class="num">${(o.items||[]).length}</td><td class="num">${money(o.total)}</td>${M?`<td class="num${M.m<0?' debt':''}">${M.rev>0?NF.format(M.m)+`<span class="psku">${NF.format(Math.round(M.pct))}%${M.miss?' · без цены '+M.miss:''}</span>`:'—'}</td>`:''}<td><span class="chip ${st[0]}">${st[1]}</span>${o.byName&&o.st!=='new'?`<span class="psku">${esc(o.byName)}</span>`:''}</td></tr>
     ${op?`<tr class="jdet"><td colspan="${can('cost')?7:6}">${sordDet(o)}</td></tr>`:''}`}).join('')||`<tr><td colspan="${can('cost')?7:6}" class="muted">${f==='act'?'Новых заказов с сайта нет.':'Нет заказов'}</td></tr>`}</tbody></table></div></section>`}
 function sordDet(o){const W=saleWhs();const sc=can('cost');const no=sordNo(o);const wa=sordWa(o.phone);
-  const rows=(o.items||[]).map(it=>{const p=sordProd(it.n);let av;
+  const ed=sordAct(o)&&can('sell');const rows=(o.items||[]).map((it,ix)=>{const p=sordProd(it.n);let av;
     if(p){const per=W.map(w=>[w,qty(w.id,p.id)]).filter(x=>x[1]>0);const tot=per.reduce((a,x)=>a+x[1],0);av=tot>0?per.map(([w,q])=>`${esc(reqOf(w.id).shopName||w.name)}: <b>${q3(q)}</b>`).join('<br>')+(tot<num(it.q)?' <span class="chip bad">мало</span>':''):'<span class="debt">нет на складах</span>'}
     else{const pl=sc?sordPl(it.n):null;av=`<span class="chip">под заказ</span>${pl?`<span class="psku">${esc(pl.l)}: ${money(pl.p)}</span>`:''}`}
     const k=sc?sordItCost(it):null;const mg=k?Math.round((num(it.p)-k.c)*(num(it.q)||1)):null;
-    return `<tr><td>${esc(it.n)}${!p&&it.st?' <span class="psku">на сайте был «в наличии», в программе не найден</span>':''}</td><td class="num">${q3(it.q)}</td><td class="num">${NF.format(num(it.p))}</td><td class="num">${NF.format(r2(num(it.p)*num(it.q)))}</td>${sc?`<td class="num${mg!=null&&mg<0?' debt':''}">${mg==null?'—':NF.format(mg)}</td>`:''}<td>${av}</td></tr>`}).join('');
+    return `<tr><td>${esc(it.n)}${!p&&it.st?' <span class="psku">на сайте был «в наличии», в программе не найден</span>':''}</td><td class="num">${ed?`<input data-ch="sord-q" data-id="${esc(o.id)}" data-k="${ix}" inputmode="decimal" value="${esc(q3(it.q))}" aria-label="Количество" title="Изменить количество (0 — убрать позицию)" style="width:64px;text-align:right;padding:4px 6px">`:q3(it.q)}</td><td class="num">${NF.format(num(it.p))}</td><td class="num">${NF.format(r2(num(it.p)*num(it.q)))}</td>${sc?`<td class="num${mg!=null&&mg<0?' debt':''}">${mg==null?'—':NF.format(mg)}</td>`:''}<td>${av}${ed&&(o.items||[]).length>1?` <button class="x" data-act="sord-irm" data-id="${esc(o.id)}" data-k="${ix}" title="Убрать позицию из заказа" aria-label="Убрать позицию">×</button>`:''}</td></tr>`}).join('');
   const M=sc?sordMargin(o):null;
   const msg=encodeURIComponent(`Здравствуйте${o.name?', '+o.name:''}! Это Bestcomp, по вашему заказу ${no} с сайта bestcomp.kg на ${money(o.total)}.`);
   const b=(act,txt,cls)=>`<button class="btn ${cls??'ghost'}" data-act="${act}" data-id="${esc(o.id)}">${txt}</button>`;
@@ -3208,6 +3208,12 @@ async function sordSet(id,st,extra){const o0=(S.siteOrd||[]).find(x=>x.id===id);
   if(ok){const o=(S.siteOrd||[]).find(x=>x.id===id);if(o){Object.assign(o,u);if(st!=='done'&&st!=='cancel')delete o.doneAt;if(st==='new'){delete o.byName;delete o.by}}render()}}
 // телефон и имя клиента, который заказал кнопкой WhatsApp: продавец вписывает их из переписки
 function sordWho(id,u,msg){S.db.collection('siteorders').doc(id).update(u).then(()=>{const o=(S.siteOrd||[]).find(x=>x.id===id);if(o){Object.assign(o,u);if(u.phone)o.chat=''}toast(msg);if(u.phone)render()}).catch(()=>toast('Не удалось сохранить'))}
+// продавец поправил заказ (клиент ошибся в количестве): меняем позицию и пересчитываем сумму; было/стало пишем в заметку
+async function sordItems(id,k,q){const o=(S.siteOrd||[]).find(x=>x.id===id);if(!o)return;const L=(o.items||[]).map(x=>({...x}));const it=L[k];if(!it)return;const was=num(it.q);q=r3(q);if(q===was)return;
+  if(q<=0){if(L.length<2){toast('Это единственная позиция — отмените заказ кнопкой «Отменить»');render();return}L.splice(k,1)}else it.q=q;
+  const total=r2(L.reduce((a,x)=>a+num(x.p)*num(x.q),0));const me=myStaff()?.label||S.meName||'';
+  const line=`${q<=0?'Убрано':'Кол-во изменено'}: ${String(it.n).slice(0,60)}${q>0?` ${q3(was)} → ${q3(q)}`:''}${me?' ('+me+')':''}`;const note=(o.note?o.note+'; ':'')+line;
+  if(await guard(()=>S.db.collection('siteorders').doc(id).update({items:L,total,note:note.slice(0,1000)}),`Заказ исправлен, сумма ${money(total)}`)){o.items=L;o.total=total;o.note=note;render()}}
 async function sordDel(id){if(!confirm('Удалить заказ с сайта?'))return;if(await guard(()=>S.db.collection('siteorders').doc(id).delete(),'Заказ удалён')){S.siteOrd=(S.siteOrd||[]).filter(x=>x.id!==id);render()}}
 function sordCart(id){const o=(S.siteOrd||[]).find(x=>x.id===id);if(!o)return;if(S.saleEdit){toast('Сначала закончите изменение продажи в кассе');return}
   if(S.cart.length&&!confirm('В кассе уже есть товары. Добавить к ним товары заказа?'))return;
@@ -4345,6 +4351,7 @@ useadv:()=>{const c=calcCart();const d=debtOf(S.custSel);S.debtOn=true;S.paidNow
   'ai-word':t=>{S.aiQ=t.dataset.v;render()},
 'ai-dl':()=>aiDownload(),
 'sord-sup':()=>sordSupForm(),
+'sord-irm':t=>{const o=(S.siteOrd||[]).find(x=>x.id===t.dataset.id);const it=o?.items?.[+t.dataset.k];if(!it||!confirm(`Убрать из заказа «${it.n}»?`))return;sordItems(o.id,+t.dataset.k,0)},
 'sord-need':t=>sordSet(t.dataset.id,'need'),'sord-ordered':t=>sordSet(t.dataset.id,'ordered'),'sord-ready':t=>sordSet(t.dataset.id,'ready'),
 'sord-pre':t=>sordPrepay(t.dataset.id),
 'sord-po':t=>{S.tab='ops';S.opMode='po';S.poF='all';S.poOpen=t.dataset.id;render()},
@@ -4553,7 +4560,7 @@ opdlv:t=>{S.op.dlv=t.value;updOp()},
   retamt:t=>{S.retCtx.amtEdited=true},
   snf:t=>{S.snF=t.value;const c=S.snCtx;const l=snLine();$('#snList').innerHTML=snListHtml(snWh(c),l.p)},
 };
-const CH={vsp:t=>{S.vsP=t.value;render()},'sord-sel':t=>{S.sordSel[t.dataset.id]=t.checked;sordSupForm()},'sord-sup':t=>{(S.sordSup??={})[t.dataset.k]=t.value;sordSupForm()},'sord-suppr':t=>{S.sordSupPr=t.checked},'sord-phone':t=>{const v=t.value.trim().slice(0,30);if(v.replace(/\D/g,'').length<9){if(v)toast('Телефон слишком короткий');return}sordWho(t.dataset.id,{phone:v},'Телефон сохранён')},'sord-name':t=>sordWho(t.dataset.id,{name:t.value.trim().slice(0,80)},'Имя сохранено'),'sord-note':t=>{const v=t.value.trim().slice(0,500);S.db.collection('siteorders').doc(t.dataset.id).update({note:v}).then(()=>{const o=(S.siteOrd||[]).find(x=>x.id===t.dataset.id);if(o)o.note=v;toast('Заметка сохранена')}).catch(()=>toast('Не удалось сохранить заметку'))},
+const CH={'sord-q':t=>{const q=num(t.value);if(!(q>=0)){t.value='';return}sordItems(t.dataset.id,+t.dataset.k,q)},vsp:t=>{S.vsP=t.value;render()},'sord-sel':t=>{S.sordSel[t.dataset.id]=t.checked;sordSupForm()},'sord-sup':t=>{(S.sordSup??={})[t.dataset.k]=t.value;sordSupForm()},'sord-suppr':t=>{S.sordSupPr=t.checked},'sord-phone':t=>{const v=t.value.trim().slice(0,30);if(v.replace(/\D/g,'').length<9){if(v)toast('Телефон слишком короткий');return}sordWho(t.dataset.id,{phone:v},'Телефон сохранён')},'sord-name':t=>sordWho(t.dataset.id,{name:t.value.trim().slice(0,80)},'Имя сохранено'),'sord-note':t=>{const v=t.value.trim().slice(0,500);S.db.collection('siteorders').doc(t.dataset.id).update({note:v}).then(()=>{const o=(S.siteOrd||[]).find(x=>x.id===t.dataset.id);if(o)o.note=v;toast('Заметка сохранена')}).catch(()=>toast('Не удалось сохранить заметку'))},
   'calc-file':t=>calcFile(t),'pcw-file':t=>pcWebFiles(t),calcown:t=>{calcState().own=t.checked;calcSave();render()},calckpp:t=>{calcState().kpp=t.checked;calcSave()},calckpwh:t=>{calcState().kpWh=t.value;calcSave()},calcownwh:t=>{const c=calcState();const A=calcAllowWh().map(w=>w.id);let cur=calcWhs().map(w=>w.id);cur=t.checked?[...new Set([...cur,t.value])]:cur.filter(x=>x!==t.value);if(!cur.length){t.checked=true;toast('Оставьте хотя бы один склад');return}c.ownWh=cur.length===A.length?[]:cur;calcSave();S.calcQ&&Object.keys(S.calcQ).forEach(i=>{const e=$('#calcr'+i);if(e&&typeof calcResHtml==='function')e.innerHTML=calcResHtml(+i)})},calcround:t=>{calcState().round=t.value;calcUpd()},
   'cu-cur':t=>{S.cup.supp=$('#cuSupp').value;S.cup.rate=$('#cuRate')?.value||S.cup.rate;S.cup.cur=t.value;calcUpRender()},'cu-n':t=>{S.cup.supp=$('#cuSupp').value;S.cup.rate=$('#cuRate')?.value||S.cup.rate;S.cup.C.n=+t.value;calcUpRender()},'cu-p':t=>{S.cup.supp=$('#cuSupp').value;S.cup.rate=$('#cuRate')?.value||S.cup.rate;S.cup.C.p=+t.value;calcUpRender()},
   saleg:t=>{S.saleG=t.value;$('#saleGrid').innerHTML=saleTiles()},
