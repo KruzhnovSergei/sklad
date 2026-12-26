@@ -264,7 +264,7 @@ label.sn input{width:auto}
     <div class="side-foot">
       <label class="field" for="curWh"><span>Склад по умолчанию</span><select id="curWh" data-ch="curwh"></select></label>
       <span class="who" id="who"></span>
-      <span class="muted" style="font-size:11px">Версия от 26.12.2026 12:42</span>
+      <span class="muted" style="font-size:11px">Версия от 26.12.2026 12:44</span>
     </div>
   </aside>
   <div class="main">
@@ -1940,7 +1940,7 @@ function vOps(){
   if(m==='rep')return vRep();
   if(m==='cons')return vCons();
   return `<section class="pane stack">
-  ${o.edit?(()=>{const E=S.ops.find(x=>x.id===o.edit);return `<div class="banner" style="margin:0"><b>Редактирование ${E?docNo(E):''}</b> от ${E?ds(E.at):''}. Исправьте склад, товары, количество или цены и нажмите «Сохранить изменения». Остатки, себестоимость и долг поставщику пересчитаются. <button class="btn link" data-act="in-edit-cancel">Отменить редактирование</button></div>`})():''}
+  ${o.edit?(()=>{const E=S.ops.find(x=>x.id===o.edit);const mv=E?.type==='move';return `<div class="banner" style="margin:0"><b>Редактирование ${E?docNo(E):''}</b> от ${E?ds(E.at):''}. ${mv?'Исправьте склады, товары или количество и нажмите «Сохранить изменения». Остатки на обоих складах пересчитаются.':'Исправьте склад, товары, количество или цены и нажмите «Сохранить изменения». Остатки, себестоимость и долг поставщику пересчитаются.'} <button class="btn link" data-act="in-edit-cancel">Отменить редактирование</button></div>`})():''}
   <div class="pane-h" style="margin:0">${opSeg()}${m==='in'&&!o.edit?`<button class="btn ghost" data-act="imp-stock"${can('stock')&&can('catalog')?'':' disabled'}>Загрузить остатки из Excel</button>`:`<span class="muted">${TYPES[m].doc}</span>`}</div>
   ${m==='in'&&o.po&&S.posL.find(x=>x.id===o.po)?`<div class="infobox">Приход по заказу <b>${poNo(S.posL.find(x=>x.id===o.po))}</b> от ${esc(sname(o.supp))}. Оплата учтена в заказе, здесь платить не нужно.${S.posL.find(x=>x.id===o.po).pm==='goods'?' <b>В заказе цена без доставки — укажите стоимость доставки ниже.</b>':' Цены в заказе уже с доставкой.'} <button class="btn link" data-act="po-unlink">Оформить как обычный приход</button></div>`:''}
   <div class="row">
@@ -1970,7 +1970,7 @@ function vOps(){
    <label class="field" style="flex:0 1 200px"><span>Доставку оплатили из</span><select id="opDlvAcc" data-ch="opdlvacc">${accList().map(x=>`<option value="${esc(x.id)}"${x.id===(o.dlvAcc||'cash')?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
    <span class="small muted" id="opDlvInfo" style="padding-bottom:10px"></span></div>`:''}
   <div class="row between"><div class="total" style="padding:0"><span>Итого</span><b id="opTotal">${money(0)}</b></div>
-   <div class="row"><span class="err" id="opErr"></span><button class="btn" data-act="op-post"${ro('stock')}${o.items.length?'':' disabled'}>${o.edit&&m==='in'?'Сохранить изменения':m==='in'&&o.init?'Провести ввод остатков':'Провести '+TYPES[m].label.toLowerCase()}</button></div></div>
+   <div class="row"><span class="err" id="opErr"></span><button class="btn" data-act="op-post"${ro('stock')}${o.items.length?'':' disabled'}>${o.edit&&(m==='in'||m==='move')?'Сохранить изменения':m==='in'&&o.init?'Провести ввод остатков':'Провести '+TYPES[m].label.toLowerCase()}</button></div></div>
   </section>`}
 function opResults(){const q=S.opQ.trim();if(!q&&!S.opG)return '';
   const out=S.opMode!=='in';let all=filterProds(q).filter(p=>inGroup(p,S.opG));const hid=out?all.filter(p=>!(qty(S.op.wh,p.id)>0)).length:0;if(out)all=all.filter(p=>qty(S.op.wh,p.id)>0);const list=all.slice(0,q?8:60);const st=q?'':' style="position:static;margin-top:6px;max-height:280px"';
@@ -1991,7 +1991,7 @@ async function postOp(){
   if(m==='move'&&(!o.toWh||o.toWh===o.wh)){err.textContent='Выберите склад назначения';return}
   const init=m==='in'&&!o.po&&!!o.init;const cons=m==='in'&&!o.po&&!init&&!!o.cons;if(cons&&!o.supp){err.textContent='Для товара под реализацию выберите поставщика';return}
   const buy=m==='in'&&!o.po&&!init&&!cons&&!o.edit&&!!o.buy;if(buy){const e=buyCheck(o.buyF);if(e){err.textContent=e;return}o.debtOn=false;o.supp='';o.dlv=''}
-  if(m!=='in'){const need={};o.items.forEach(i=>need[i.p]=(need[i.p]||0)+num(i.q));
+  if(m!=='in'&&!(m==='move'&&o.edit)){const need={};o.items.forEach(i=>need[i.p]=(need[i.p]||0)+num(i.q));
     for(const p in need)if(r3(need[p])>qty(o.wh,p)){err.textContent=`Недостаточно «${pname(p)}»: доступно ${q3(qty(o.wh,p))}`;return}
     for(const i of o.items)for(const sn of (i.sn||[]))if(S.snLoc[sn]?.wh!==o.wh){err.textContent=`Номер ${sn} не числится на этом складе`;return}}
   else for(const i of o.items)for(const sn of (i.sn||[]))if(S.snLoc[sn]&&!editSn(sn)){err.textContent=`Номер ${sn} уже числится на складе`;return}
@@ -2007,8 +2007,8 @@ async function postOp(){
   if(buy){doc.buy=buyData(o.buyF);doc.party='Скупка у физлица: '+doc.buy.fio;const BR=o.buyRef&&S.buysL.find(x=>x.id===o.buyRef);if(BR){doc.buy.no=BR.no;doc.buy.pay=BR.pay;doc.buyRef=BR.id}}
   if(m==='in'&&o.supp&&!init)doc.supp=o.supp;if(init)doc.init=true;if(m==='in'&&o.po)doc.po=o.po;if(cons)doc.cons=true;
   if(m==='move')doc.toWh=o.toWh;
-  const E=m==='in'&&o.edit?S.ops.find(x=>x.id===o.edit):null;
-  if(E){const ce=inEditCheck(E,o,items);if(ce.length){err.textContent=ce[0];return}doc.at=E.at;doc.by=E.by??null;doc.edited={at:now(),by:S.uid||null};if(E.po)doc.po=E.po;if(E.buy){doc.buy=E.buy;doc.party=E.party}}
+  const E=(m==='in'||m==='move')&&o.edit?S.ops.find(x=>x.id===o.edit&&x.type===m):null;
+  if(E){const ce=m==='move'?mvEditCheck(E,o,items):inEditCheck(E,o,items);if(ce.length){err.textContent=ce[0];return}doc.at=E.at;doc.by=E.by??null;doc.edited={at:now(),by:S.uid||null};if(E.po)doc.po=E.po;if(E.buy){doc.buy=E.buy;doc.party=E.party}}
   const ref=E?S.db.collection('ops').doc(E.id):S.db.collection('ops').doc();
   const ok=await guard(async()=>{
     if(m==='in'){const oc={items:prices,total:tot,paid,...(o.po||cons||init?{}:{ppay:o.ppay||'cash'}),...(cons?{cons:true}:{}),...(init?{init:true}:{}),...(dlv>0?{dlv,dlvBy:o.dlvBy||'sum',dlvAcc:o.dlvAcc||'cash'}:{})};await S.db.collection('opcosts').doc(ref.id).set(oc);{const ix=S.opcL.findIndex(x=>x.id===ref.id);if(ix>=0)S.opcL[ix]={id:ref.id,...oc};else S.opcL.push({id:ref.id,...oc})}}
@@ -2048,7 +2048,7 @@ function jDetail(o){
   else h=`<div class="tbl"><table><thead><tr><th>Товар</th><th class="num">Кол-во</th>${showP?'<th class="num">Цена</th>':''}${o.type==='sale'?'<th class="num">Скидка</th>':''}${showP?'<th class="num">Сумма</th>':''}${o.type==='sale'&&sc?'<th class="num">Прибыль</th>':''}</tr></thead><tbody>${(o.items||[]).map((i,k)=>{const pr=o.type==='sale'?num(i.price):o.type==='ret'?r2(num(i.sum)/num(i.q||1)):r2(icost(o,k));const s=o.type==='sale'||o.type==='ret'?isum(i):r2(num(i.q)*pr);
     return `<tr><td>${esc(pname(i.p))}${snChips(i.sn)}${(o.type==='sale'||o.type==='wx')&&wInfo(o,i)?`<span class="psku">гарантия до ${ds(wInfo(o,i).until)}</span>`:''}${S.retQ[o.id+':'+k]?`<span class="psku" style="color:var(--bad)">возвращено ${q3(S.retQ[o.id+':'+k])}</span>`:''}</td><td class="num">${q3(i.q)} ${esc(unit(i.p))}</td>${showP?`<td class="num">${NF.format(pr)}</td>`:''}${o.type==='sale'?`<td class="num">${num(i.disc)?NF.format(i.disc)+'%':'—'}</td>`:''}${showP?`<td class="num">${NF.format(s)}</td>`:''}${o.type==='sale'&&sc?`<td class="num">${NF.format(r2(s-num(i.q)*icost(o,k)-ded(o,k)))}</td>`:''}</tr>`}).join('')}</tbody></table></div>
     ${o.type==='sale'?`<p class="small muted" style="margin-top:6px">${num(o.disc)?`Скидка на чек ${money(o.disc)} · `:''}Оплачено ${money(o.paid??o.total)}${o.pay&&PAYL[o.pay]?' ('+esc(PAYL[o.pay])+')':''}${bfee(o)&&can('cost')?` · доля банка ${money(bfee(o))}${o.bfeeD?` (комиссия ${money(o.bfeeD.a)}, НДС ${money(o.bfeeD.v)}, НсП ${money(o.bfeeD.n)})`:''}`:''}${(S.saleAdv?.[o.id]||0)>0.004?` · с баланса клиента ${money(S.saleAdv[o.id])}`:''}${num(o.total)-num(o.paid??o.total)-(S.saleAdv?.[o.id]||0)>0.004?` · в долг ${money(num(o.total)-num(o.paid??o.total)-(S.saleAdv?.[o.id]||0))}`:''}${o.party?` · ${esc(o.party)}`:''}</p>`:''}`;
-  h+=`<div class="row" style="margin-top:8px"><button class="btn ghost" data-act="jprint" data-id="${esc(o.id)}">Показать как документ</button>${o.buy?buyBtns(o.id):''}${o.type==='in'&&S.ops.includes(o)&&can('stock')?`<button class="btn ghost" data-act="in-edit" data-id="${esc(o.id)}">Редактировать приход</button>`:''}${o.type==='in'&&S.ops.includes(o)&&S.isOwner&&!o.init&&!o.cons?`<button class="btn ghost" data-act="iv-form" data-id="${esc(o.id)}">${o.ivst?'Товар инвестора: '+esc(ivName(o.ivst.w)):'Товар инвестора'}</button>`:''}${o.type==='sale'&&!o.init&&!o.cret?saleDocBtns(o.id):''}${(o.type==='sale'||o.type==='wx')?talonBtns(o.id):''}${o.type==='wx'&&!o.back&&S.ops&&(S.isOwner||isAdmin())?`<button class="btn ghost" data-act="wx-back" data-id="${esc(o.id)}">Поставить неисправный на склад «${esc(wname(o.wh))}»</button>`:''}${o.type==='sale'&&can('returns')?`<button class="btn ghost" data-act="ret-new" data-id="${esc(o.id)}">Оформить возврат</button>`:''}${o.type==='sale'&&!o.inv&&!o.init&&(S.isOwner||isAdmin())?`<button class="btn ghost" data-act="sale-edit" data-id="${esc(o.id)}">Изменить продажу</button>`:''}${o.type==='sale'&&o.inv&&!o.init&&can('sell')?`<button class="btn ghost" data-act="inv-open-j" data-id="${esc(o.id)}">Изменить накладную</button>`:''}
+  h+=`<div class="row" style="margin-top:8px"><button class="btn ghost" data-act="jprint" data-id="${esc(o.id)}">Показать как документ</button>${o.buy?buyBtns(o.id):''}${o.type==='in'&&S.ops.includes(o)&&can('stock')?`<button class="btn ghost" data-act="in-edit" data-id="${esc(o.id)}">Редактировать приход</button>`:''}${o.type==='move'&&S.ops.includes(o)&&can('stock')?`<button class="btn ghost" data-act="mv-edit" data-id="${esc(o.id)}">Изменить перемещение</button>`:''}${o.type==='in'&&S.ops.includes(o)&&S.isOwner&&!o.init&&!o.cons?`<button class="btn ghost" data-act="iv-form" data-id="${esc(o.id)}">${o.ivst?'Товар инвестора: '+esc(ivName(o.ivst.w)):'Товар инвестора'}</button>`:''}${o.type==='sale'&&!o.init&&!o.cret?saleDocBtns(o.id):''}${(o.type==='sale'||o.type==='wx')?talonBtns(o.id):''}${o.type==='wx'&&!o.back&&S.ops&&(S.isOwner||isAdmin())?`<button class="btn ghost" data-act="wx-back" data-id="${esc(o.id)}">Поставить неисправный на склад «${esc(wname(o.wh))}»</button>`:''}${o.type==='sale'&&can('returns')?`<button class="btn ghost" data-act="ret-new" data-id="${esc(o.id)}">Оформить возврат</button>`:''}${o.type==='sale'&&!o.inv&&!o.init&&(S.isOwner||isAdmin())?`<button class="btn ghost" data-act="sale-edit" data-id="${esc(o.id)}">Изменить продажу</button>`:''}${o.type==='sale'&&o.inv&&!o.init&&can('sell')?`<button class="btn ghost" data-act="inv-open-j" data-id="${esc(o.id)}">Изменить накладную</button>`:''}
    ${can('delete')?(S.jDel===o.id?`<div class="confirm"><span>Удалить ${docNo(o)}? Остатки и долги пересчитаются автоматически.</span><button class="btn danger" data-act="jdel-yes" data-id="${esc(o.id)}">Удалить</button><button class="btn ghost" data-act="jdel-no">Отмена</button></div>`:`<button class="btn link bad" data-act="jdel" data-id="${esc(o.id)}">Удалить документ</button>`):''}</div>`;
   return h}
 async function resolveNames(){
@@ -2482,6 +2482,17 @@ function inEditStart(id){const o=S.ops.find(x=>x.id===id);if(!o||o.type!=='in')r
     debtOn:!o.po&&!o.cons&&!o.init&&paid<tot-0.004,paidNow:paid<tot-0.004?String(paid):'',ppay:oc.ppay||'cash',dlv:num(oc.dlv)?String(oc.dlv):'',dlvBy:oc.dlvBy||'sum',dlvAcc:oc.dlvAcc||'cash',
     items:(o.items||[]).map((it,k)=>({p:it.p,q:it.q,price:String(oc.items?.[k]?.goods??oc.items?.[k]?.price??''),sn:[...(it.sn||[])],...(oc.items?.[k]?.dv!=null?{dv:String(oc.items[k].dv)}:{})}))};
   S.opQ='';S.tab='ops';closeModal(true);render();window.scrollTo(0,0)}
+function mvEditStart(id){const o=S.ops.find(x=>x.id===id);if(!o||o.type!=='move')return;if(!can('stock')){toast('Нет прав на перемещение');return}
+  S.opMode='move';S.op={edit:o.id,wh:o.wh,toWh:o.toWh,party:'',supp:'',debtOn:false,cons:false,paidNow:'',ppay:S.op?.ppay||'cash',po:null,dlv:'',dlvBy:'sum',dlvAcc:'cash',items:(o.items||[]).map(it=>({p:it.p,q:it.q,sn:[...(it.sn||[])]}))};
+  S.opQ='';S.tab='ops';closeModal(true);render();window.scrollTo(0,0)}
+// проверка изменённого перемещения: отменяем старое (товар возвращается со склада назначения) и применяем новое
+function mvEditCheck(E,o,items){const err=[];const d={};const ad=(w,p,q)=>{const k=w+'|'+p;d[k]=(d[k]||0)+q};
+  for(const it of E.items||[]){ad(E.wh,it.p,num(it.q));ad(E.toWh,it.p,-num(it.q))}for(const it of items){ad(o.wh,it.p,-num(it.q));ad(o.toWh,it.p,num(it.q))}
+  for(const k in d){const [w,p]=k.split('|');if(qty(w,p)+d[k]<-0.0001)err.push(`«${pname(p)}»: на складе «${wname(w)}» не хватает ${q3(-(qty(w,p)+d[k]))} — часть уже продана или перемещена дальше`)}
+  const oldSn=new Set((E.items||[]).flatMap(i=>i.sn||[]));const vloc=z=>oldSn.has(z)&&S.snLoc[z]?.wh===E.toWh?E.wh:S.snLoc[z]?.wh;
+  for(const it of items)for(const z of it.sn||[])if(vloc(z)!==o.wh)err.push(`Номер ${z} не числится на складе «${wname(o.wh)}»`);
+  const newSn=new Set(items.flatMap(i=>i.sn||[]));for(const z of oldSn)if(!(newSn.has(z)&&o.toWh===E.toWh)&&S.snLoc[z]?.wh!==E.toWh)err.push(`Номер ${z} уже продан или перемещён дальше — его нельзя убрать из перемещения`);
+  return err}
 function inEditCheck(E,o,items){const err=[];const key=(w,p)=>w+'|'+p;const delta={};
   for(const it of E.items||[])if(!(it.sn||[]).length){const k=key(E.wh,it.p);delta[k]=(delta[k]||0)-num(it.q)}
   for(const it of items)if(!(it.sn||[]).length){const k=key(o.wh,it.p);delta[k]=(delta[k]||0)+num(it.q)}
@@ -4244,7 +4255,7 @@ const ACT={
   'calc-ldel':t=>calcDel(t.dataset.id),'skip-add':()=>plSkipAdd(),'skip-del':t=>{const L=plSkipL().filter((_,i)=>i!==+t.dataset.i);plSkipSave(L,'Строка убрана, позиции снова берутся из прайсов')},'kp-text':()=>kpTextOpen(),'kp-copy':()=>kpCopy(),'kp-wa':()=>kpWa(),'kp-img':()=>kpImg(),'oi-open':t=>oiOpen(t.dataset.id),'oi-save':()=>oiSave(),'oi-rm':t=>{oiKeep();S.oi.imgs.splice(+t.dataset.i,1);oiRender()},'oi-first':t=>{oiKeep();const i=+t.dataset.i;const [x]=S.oi.imgs.splice(i,1);S.oi.imgs.unshift(x);oiRender()},
   'opt-pub':()=>optPublish(false),'optvis':()=>{S.optVisOpen=true;optVisRender();optVisLoad(true)},'opt-save':()=>optSaveCfg(),'opt-off':()=>optOff(),'opt-copy':()=>optCopy(),'opt-gen':()=>{const e=$('#optPass');if(e)e.value=optGenPass()},
   'ord-inv':t=>ordToInv(t.dataset.id),'ord-done':t=>ordSet(t.dataset.id,'done'),'ord-new':t=>ordSet(t.dataset.id,'new'),'ord-del':t=>ordDel(t.dataset.id),'ord-open':t=>{S.ordOpen=S.ordOpen===t.dataset.id?null:t.dataset.id;render()},'ord-all':()=>{S.ordAll=!S.ordAll;render()},'calc-lren':t=>calcRenForm(t.dataset.id),'calc-lren-save':t=>calcRenSave(t.dataset.id),'site-pub':()=>sitePublish(false),'note-save':()=>noteSave(false),'cls-open':()=>clsOpen(),'note-del':()=>noteSave(true),'note-tpl':t=>{const r=NOTE_TPL[+t.dataset.i]?.[1]();if(!r)return;const x=$('#noteTx'),y=$('#noteTo');if(x){x.value=r[0];x.focus()}if(y)y.value=r[1]},'cu-save':()=>calcUpSave(),
-  'in-edit':t=>inEditStart(t.dataset.id),'in-edit-cancel':()=>{S.op={wh:S.op.wh,toWh:null,party:'',supp:'',debtOn:false,cons:false,paidNow:'',ppay:S.op.ppay,po:null,dlv:'',dlvBy:'sum',dlvAcc:'cash',items:[]};render()},
+  'in-edit':t=>inEditStart(t.dataset.id),'mv-edit':t=>mvEditStart(t.dataset.id),'in-edit-cancel':()=>{S.op={wh:S.op.wh,toWh:null,party:'',supp:'',debtOn:false,cons:false,paidNow:'',ppay:S.op.ppay,po:null,dlv:'',dlvBy:'sum',dlvAcc:'cash',items:[]};render()},
   'in-wh':t=>inWhForm(t.dataset.id),'iv-form':t=>ivForm(t.dataset.id),'iv-save':()=>ivSave(false),'iv-clear':()=>ivSave(true),'iv-pay':t=>moneyForm('ivpay',{w:t.dataset.id,amount:num(t.dataset.amt)?r2(num(t.dataset.amt)):''}),'iv-list':t=>ivListModal(t.dataset.id),'in-wh-save':t=>inWhSave(t.dataset.id),
   'kit-new':()=>kitForm(null),'kit-edit':t=>kitForm(t.dataset.id),'kit-del':t=>{const L=kitList().filter(x=>x.id!==t.dataset.id);guard(()=>S.db.doc('settings/main').set({...S.set,kits:L}),'Комплект удалён','catalog').then(ok=>{if(ok){S.set.kits=L;render()}})},
   'kit-add':t=>{const e=S.kitEd;const i=e.items.find(x=>x.p===t.dataset.id);if(i)i.q=num(i.q)+1;else e.items.push({p:t.dataset.id,q:1});S.kitQ='';kitRender()},'kit-rm':t=>{S.kitEd.items.splice(+t.dataset.i,1);kitRender()},'kit-save':()=>kitSave(),
