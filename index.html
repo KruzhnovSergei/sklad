@@ -3565,13 +3565,15 @@ function warVal(v,bare){const t=String(v??'').toLowerCase().replace(/мec|меc|
   if(m=t.match(/(\d{1,2})\s*-?\s*(?:год|лет|year)/)||t.match(/^(?:год|лет)[а-я]*\.?\s*[-–—:]?\s*(\d{1,2})/))return M(+m[1]*12);
   if(m=t.match(/(\d{1,2})\s*-?\s*нед/)||t.match(/^нед[а-я]*\.?\s*[-–—:]?\s*(\d{1,2})/))return D(+m[1]*7);
   if(m=t.match(/(\d{1,3})\s*-?\s*(?:дн|день|дня|day)/)||t.match(/^(?:дн|день|дня)[а-я]*\.?\s*[-–—:]?\s*(\d{1,3})/))return D(+m[1]);
-  if(bare&&(m=t.match(/^(\d{1,2})(?:\s*сц)?$/)))return M(+m[1]);return null}
+  if(bare&&(m=t.match(/^(\d{1,2})(?:\s*сц)?$/)))return bare!=='m'&&[7,10,14,15,21,30].includes(+m[1])?D(+m[1]):M(+m[1]);   // голое «14» в прайсах — это 14 дней
+  return null}
 // где в прайсе гарантия: колонка с таким заголовком, иначе колонка, где у заметной части строк стоит срок; или «гарантия на все товары N месяцев» в шапке
 function warGuess(rows,h,C){let all=0;for(const r of rows.slice(0,40))for(const v of r||[]){const t=String(v??'');if(/гаранти\S*\s+на\s+вс[её]/i.test(t)){const x=warVal(t);if(x>0)all=x}}
-  const hd=h>=0?(rows[h]||[]).findIndex((v,j)=>j!==C.n&&j!==C.p&&/гарант|warrant/i.test(String(v??''))):-1;if(hd>=0)return{j:hd,all};
+  // заголовок «Гарантия» может стоять не в той строке, где название и цена («Notebooks | Special | Warranty (mounth)»)
+  for(const r of (h>=0?[rows[h]]:[]).concat(rows.slice(0,40))){const j=(r||[]).findIndex((v,j)=>j!==C.n&&j!==C.p&&typeof v==='string'&&v.length<=40&&/гарант|warrant/i.test(v));if(j>=0&&rows.some(q=>q&&q!==r&&warVal(q[j],true)!=null))return{j,all,mo:/мес|mo[un]/i.test(String(r[j]))}}
   const c={};let n=0;for(const r of rows.slice(h+1)){if(!r||!String(r[C.n]??'').trim())continue;n++;r.forEach((v,j)=>{if(j===C.n||j===C.p||typeof v!=='string'||v.length>400)return;if(/^\s*(?:\S+\s+){0,3}\d{1,3}\s*(?:м[еe][сc]|год|лет|нед|дн|дня)|^\s*(?:месяц|день|год)\s*-?\s*\d/i.test(v)&&warVal(v)!=null)c[j]=(c[j]||0)+1})}
   const b=Object.keys(c).sort((a,b)=>c[b]-c[a])[0];return{j:b!=null&&c[b]>=5&&c[b]>=n*.15?+b:-1,all}}
-function calcParse(rows,h,C){const wg=C.w===-1?{j:-1,all:0}:C.w>=0?{j:C.w,all:0}:warGuess(rows,h,C);C.wj=wg.j;C.wall=wg.all;const wv=r=>wg.j>=0?{w:warVal(r[wg.j],true)??(wg.all||0)}:wg.all?{w:wg.all}:{};const pn=v=>typeof v==='number'?v:num(String(v??'').replace(/[^\d,.\-]/g,''));const out=[];let g='',gs=[];
+function calcParse(rows,h,C){const wg=C.w===-1?{j:-1,all:0}:C.w>=0?{j:C.w,all:0,mo:rows.slice(0,40).some(r=>r&&typeof r[C.w]==='string'&&r[C.w].length<=40&&/(гарант|warrant).*(мес|mo[un])/i.test(r[C.w]))}:warGuess(rows,h,C);C.wj=wg.j;C.wall=wg.all;const wv=r=>wg.j>=0?{w:warVal(r[wg.j],wg.mo?'m':true)??(wg.all||0)}:wg.all?{w:wg.all}:{};const pn=v=>typeof v==='number'?v:num(String(v??'').replace(/[^\d,.\-]/g,''));const out=[];let g='',gs=[];
   for(let i=h+1;i<rows.length;i++){const r=rows[i]||[];const n=String(r[C.n]??'').replace(/\s+/g,' ').trim();const p=pn(r[C.p]);
     if(!(p>0)){const t=(r.find(v=>typeof v==='string'&&v.trim()&&!/^\d+$/.test(v.trim()))||'').trim();const nc=typeof r[C.n]==='string'?r[C.n].trim():'';
       if(t&&r.filter(v=>v!=null&&String(v).trim()).length<=2){g=t.slice(0,80);gs=[...gs.slice(-4),g]}
