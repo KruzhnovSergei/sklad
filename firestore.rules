@@ -89,7 +89,8 @@ service cloud.firestore {
                     && request.resource.data.phone is string && request.resource.data.phone.size() >= 6 && request.resource.data.phone.size() <= 30
                     && request.resource.data.comment is string && request.resource.data.comment.size() <= 500
                     && request.resource.data.total is number;
-      allow read, update, delete: if seller();
+      allow read, update: if seller();
+      allow delete: if isOwner();
     }
     // Разговоры с ИИ-консультантом сайта bestcomp.kg: записывает консультант (только новые записи, с ограничениями), читает только владелец
     match /aichats/{id} {

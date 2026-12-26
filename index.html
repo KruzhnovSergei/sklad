@@ -264,7 +264,7 @@ label.sn input{width:auto}
     <div class="side-foot">
       <label class="field" for="curWh"><span>Склад по умолчанию</span><select id="curWh" data-ch="curwh"></select></label>
       <span class="who" id="who"></span>
-      <span class="muted" style="font-size:11px">Версия от 26.12.2026 00:41</span>
+      <span class="muted" style="font-size:11px">Версия от 26.12.2026 09:57</span>
     </div>
   </aside>
   <div class="main">
@@ -3201,7 +3201,7 @@ function sordDet(o){const W=saleWhs();const sc=can('cost');const no=sordNo(o);co
     ${o.st==='done'||o.st==='cancel'?b('sord-work','Вернуть в работу'):''}
     ${o.sale&&S.sales.some(x=>x.id===o.sale)?`<button class="btn ghost" data-act="sord-sale" data-id="${esc(o.sale)}">Продажа по заказу</button>`:''}
     ${wa?`<a class="btn ghost" href="https://wa.me/${esc(wa)}?text=${msg}" target="_blank" rel="noopener">WhatsApp покупателю</a>`:''}
-    ${S.isOwner||S.role==='admin'?b('sord-del','Удалить','link bad'):''}</div>`}
+    ${S.isOwner&&!S.prev?b('sord-del','Удалить','link bad'):''}</div>`}
 async function sordSet(id,st,extra){const o0=(S.siteOrd||[]).find(x=>x.id===id);const me=myStaff()?.label||S.meName||'';const u={st,...(extra||{})};
   if(st==='work'&&!o0?.byName){u.by=S.uid||null;u.byName=me;u.workAt=now()}if(st==='need')u.needAt=now();if(st==='ordered')u.poAt=now();if(st==='ready')u.readyAt=now();if(st==='done'||st==='cancel')u.doneAt=now();if(st!=='done'&&st!=='cancel'){u.doneAt=firebase.firestore.FieldValue.delete()}if(st==='new'){u.byName=firebase.firestore.FieldValue.delete();u.by=firebase.firestore.FieldValue.delete()}
   const ok=await guard(()=>S.db.collection('siteorders').doc(id).update(u),{work:'Заказ в работе',done:'Заказ выполнен',cancel:'Заказ отменён',new:'Заказ снова в новых',need:'Отмечено: нужно заказать — владелец увидит',ordered:'Отмечено: заказано у поставщика',ready:'Отмечено: товар пришёл'}[st]);
@@ -3214,7 +3214,7 @@ async function sordItems(id,k,q){const o=(S.siteOrd||[]).find(x=>x.id===id);if(!
   const total=r2(L.reduce((a,x)=>a+num(x.p)*num(x.q),0));const me=myStaff()?.label||S.meName||'';
   const line=`${q<=0?'Убрано':'Кол-во изменено'}: ${String(it.n).slice(0,60)}${q>0?` ${q3(was)} → ${q3(q)}`:''}${me?' ('+me+')':''}`;const note=(o.note?o.note+'; ':'')+line;
   if(await guard(()=>S.db.collection('siteorders').doc(id).update({items:L,total,note:note.slice(0,1000)}),`Заказ исправлен, сумма ${money(total)}`)){o.items=L;o.total=total;o.note=note;render()}}
-async function sordDel(id){if(!confirm('Удалить заказ с сайта?'))return;if(await guard(()=>S.db.collection('siteorders').doc(id).delete(),'Заказ удалён')){S.siteOrd=(S.siteOrd||[]).filter(x=>x.id!==id);render()}}
+async function sordDel(id){if(!S.isOwner)return;if(!confirm('Удалить заказ с сайта?'))return;if(await guard(()=>S.db.collection('siteorders').doc(id).delete(),'Заказ удалён')){S.siteOrd=(S.siteOrd||[]).filter(x=>x.id!==id);render()}}
 function sordCart(id){const o=(S.siteOrd||[]).find(x=>x.id===id);if(!o)return;if(S.saleEdit){toast('Сначала закончите изменение продажи в кассе');return}
   if(S.cart.length&&!confirm('В кассе уже есть товары. Добавить к ним товары заказа?'))return;
   const miss=[],none=[];for(const it of o.items||[]){const p=sordProd(it.n);if(!p){miss.push(it.n);continue}if(!saleWhs().some(w=>qty(w.id,p.id)>0))none.push(p.name);
