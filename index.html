@@ -3630,14 +3630,16 @@ const NOTE_TPL=[['Завтра не работаем',()=>[`Завтра, ${note
   ['Сегодня закрыты',()=>[`Сегодня магазин не работает по техническим причинам. Заказы принимаем в WhatsApp: +996 707 198 806.`,isoD(noteDay(0))]]];
 function noteHtml(){if(!S.isOwner)return '';noteLoad();const n=S.siteNote||{};const on=n.text&&(!n.until||isoD(new Date())<=n.until);
   return `<section class="pane"><div class="pane-h"><h2>Объявление на сайте</h2><a class="btn ghost" href="https://bestcomp.kg/" target="_blank" rel="noopener">Открыть сайт</a></div>
-   <p class="muted small" style="margin-bottom:8px">Жёлтая строка над шапкой на всех страницах bestcomp.kg: выходной, праздник, ЧП. Пустой текст — строки нет. После даты «Показывать до» строка исчезает сама.</p>
+   <p class="muted small" style="margin-bottom:8px">Строка над шапкой на всех страницах bestcomp.kg: выходной, праздник, ЧП. Пустой текст — строки нет. После даты «Показывать до» строка исчезает сама.</p>
    <div class="row" style="gap:6px;margin-bottom:8px">${NOTE_TPL.map((t,i)=>`<button class="btn ghost" data-act="note-tpl" data-i="${i}">${esc(t[0])}</button>`).join('')}</div>
    <label class="field"><span>Текст объявления</span><textarea id="noteTx" rows="2" maxlength="300" style="font-family:inherit;font-size:15px" placeholder="Например: 28 октября магазин не работает — праздничный день.">${esc(n.text||'')}</textarea></label>
    <div class="row" style="align-items:flex-end;gap:14px;margin-top:10px">
     <label class="field" style="flex:0 1 210px"><span>Показывать до (включительно)</span><input id="noteTo" type="date" value="${esc(n.until||'')}"></label>
     <button class="btn" data-act="note-save">Сохранить объявление</button>${n.text?'<button class="btn ghost bad" data-act="note-del">Убрать с сайта</button>':''}</div>
-   <p class="muted small" style="margin-top:8px">${on?`Сейчас на сайте: «${esc(n.text)}»${n.until?` — до ${esc(ds(n.until))} включительно`:' — без срока, пока не уберёте'}.`:n.text?'Срок объявления прошёл, на сайте его уже нет.':'Сейчас объявления на сайте нет.'}</p></section>`}
+   <p class="muted small" style="margin-top:8px">${on?`Сейчас на сайте: «${esc(n.text)}»${n.until?` — до ${esc(ds(n.until))} включительно`:' — без срока, пока не уберёте'}.`:n.text?'<b style="color:var(--bad,#c0392b)">Срок объявления прошёл, на сайте его нет.</b> Чтобы показать снова, поставьте новую дату «Показывать до» и нажмите «Сохранить объявление».':'Сейчас объявления на сайте нет.'}</p></section>`}
 async function noteSave(del){if(!S.isOwner||!S.db)return;const text=del?'':($('#noteTx')?.value||'').trim().slice(0,300);const until=del?'':($('#noteTo')?.value||'');
+  // прошедшая дата: сохранять нет смысла, на сайте строка не появится
+  if(text&&until&&until<isoD(new Date())){toast(`Дата «Показывать до» уже прошла (${ds(until)}). Поставьте последний день объявления`);const e=$('#noteTo');if(e){e.style.borderColor='var(--bad,#c0392b)';e.focus()}return}
   await guard(async()=>{if(!text)await S.db.doc('sitecat/notice').delete();else await S.db.doc('sitecat/notice').set({text,until,at:now()})},text?'Объявление на сайте сохранено':'Объявление убрано с сайта','owner')}
 /* ---------- Разделы товаров на сайте: проверка и правка сортировки бота (sitecat/clsfix) ----------
    Бот сайта (bestcomp/build/classify.mjs) раскладывает товары по разделам; здесь владелец правит спорные.
