@@ -255,6 +255,97 @@ label.sn input{width:auto}
 .talon tr.pc td{background:var(--sunk)}.talon tr.nw td{color:var(--warn)}.talon .terms{font-size:12px;color:var(--muted);margin-top:10px}.talon .sign,.talon .mp,.talon style{display:none}
 </style>
 <style>body{margin:0}[hidden]{display:none!important}</style>
+<style id="look">
+/* ---------- обновлённое оформление: мягкие карточки, акцентные KPI, тема и цвет на выбор ---------- */
+:root{--r:10px;--sh1:0 1px 2px rgb(16 32 26 / .05),0 6px 18px -8px rgb(16 32 26 / .14);--sh2:0 2px 6px rgb(16 32 26 / .08),0 18px 40px -12px rgb(16 32 26 / .28);--grad:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 62%,#2C5F9E))}
+:root[data-accent="blue"]{--accent:#2456A6;--accent-soft:#C9DAF3;--g1:#2456A6}
+:root[data-accent="violet"]{--accent:#5B3FA0;--accent-soft:#DCD2F2;--g1:#5B3FA0}
+:root[data-accent="orange"]{--accent:#B5530E;--accent-soft:#F6D9BF;--g1:#B5530E}
+:root[data-accent="graphite"]{--accent:#2E3A40;--accent-soft:#D3DADD;--g1:#2E3A40}
+:root[data-accent="red"]{--accent:#A8283A;--accent-soft:#F3CFD4;--g1:#A8283A}
+@media (prefers-color-scheme: dark){
+ :root:not([data-theme="light"]){--sh1:0 1px 2px rgb(0 0 0 / .4),0 8px 22px -10px rgb(0 0 0 / .6);--sh2:0 2px 8px rgb(0 0 0 / .5),0 24px 48px -12px rgb(0 0 0 / .7)}
+ :root:not([data-theme="light"])[data-accent="blue"]{--accent:#7FA9E0;--accent-soft:#22385A;--g1:#7FA9E0}
+ :root:not([data-theme="light"])[data-accent="violet"]{--accent:#B9A4E3;--accent-soft:#3A2F5A;--g1:#B9A4E3}
+ :root:not([data-theme="light"])[data-accent="orange"]{--accent:#E6A15A;--accent-soft:#4A3218;--g1:#E6A15A}
+ :root:not([data-theme="light"])[data-accent="graphite"]{--accent:#B8C4CA;--accent-soft:#2E3A40;--g1:#B8C4CA}
+ :root:not([data-theme="light"])[data-accent="red"]{--accent:#F08A98;--accent-soft:#4A1F27;--g1:#F08A98}}
+:root[data-theme="dark"]{--sh1:0 1px 2px rgb(0 0 0 / .4),0 8px 22px -10px rgb(0 0 0 / .6);--sh2:0 2px 8px rgb(0 0 0 / .5),0 24px 48px -12px rgb(0 0 0 / .7)}
+:root[data-theme="dark"][data-accent="blue"]{--accent:#7FA9E0;--accent-soft:#22385A;--g1:#7FA9E0}
+:root[data-theme="dark"][data-accent="violet"]{--accent:#B9A4E3;--accent-soft:#3A2F5A;--g1:#B9A4E3}
+:root[data-theme="dark"][data-accent="orange"]{--accent:#E6A15A;--accent-soft:#4A3218;--g1:#E6A15A}
+:root[data-theme="dark"][data-accent="graphite"]{--accent:#B8C4CA;--accent-soft:#2E3A40;--g1:#B8C4CA}
+:root[data-theme="dark"][data-accent="red"]{--accent:#F08A98;--accent-soft:#4A1F27;--g1:#F08A98}
+
+body{background:radial-gradient(1200px 500px at 70% -200px,color-mix(in srgb,var(--accent) 10%,transparent),transparent 70%),var(--bg);background-attachment:fixed}
+.side{background:color-mix(in srgb,var(--surface) 92%,var(--bg));box-shadow:1px 0 0 var(--line)}
+.side .brand{font-size:17px}
+.brand i{background:var(--grad);border-radius:7px;width:26px;height:26px;box-shadow:0 4px 10px -3px color-mix(in srgb,var(--accent) 70%,transparent)}
+.brand i::after{left:7px;right:7px;top:12px}
+.nav-sec{border-radius:12px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--gc)}
+#tabs button{border-radius:9px}
+.nav-sec button[aria-current="page"]{box-shadow:inset 3px 0 0 var(--gc),0 1px 3px rgb(0 0 0 / .06)}
+
+/* карточки */
+.pane{border-radius:14px;border-color:color-mix(in srgb,var(--line) 70%,transparent);box-shadow:var(--sh1);padding:20px}
+.pane-h h2{display:flex;align-items:center;gap:9px}
+.pane-h h2::before{content:"";width:4px;height:17px;border-radius:3px;background:var(--grad);flex:none}
+.mcard{border-radius:16px;box-shadow:var(--sh2);border-color:transparent}
+#modal{backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.banner{border-radius:12px;border:1px solid color-mix(in srgb,var(--warn) 25%,transparent)}
+
+/* KPI */
+.kpi{position:relative;overflow:hidden;border-radius:14px;border-color:color-mix(in srgb,var(--line) 70%,transparent);box-shadow:var(--sh1);padding:16px 18px 15px}
+.kpi::before{content:"";position:absolute;left:0;top:0;right:0;height:3px;background:var(--kc,var(--g2));opacity:.85}
+.kpis>.kpi:nth-child(4n+2){--kc:var(--g3)}.kpis>.kpi:nth-child(4n+3){--kc:var(--g4)}.kpis>.kpi:nth-child(4n){--kc:var(--g2)}.kpis>.kpi:nth-child(4n+1){--kc:var(--g1)}
+.kpi b{font-size:21px}
+.kpi.main{background:var(--grad);border-color:transparent;box-shadow:0 10px 26px -10px color-mix(in srgb,var(--accent) 75%,transparent)}
+.kpi.main::before{display:none}
+.kpi.main::after{content:"";position:absolute;right:-30px;top:-30px;width:120px;height:120px;border-radius:50%;background:rgb(255 255 255 / .12)}
+.kpi.main b{color:var(--accent-ink)!important}
+.kpi.main span,.kpi.main small{color:color-mix(in srgb,var(--accent-ink) 82%,transparent)!important}
+
+/* таблицы */
+th{background:color-mix(in srgb,var(--sunk) 70%,transparent)}
+thead th:first-child{border-top-left-radius:8px}thead th:last-child{border-top-right-radius:8px}
+tbody tr:hover td{background:color-mix(in srgb,var(--accent) 6%,var(--surface))}
+.barcell::before{background:color-mix(in srgb,var(--accent) 22%,transparent);opacity:1;border-radius:5px}
+
+/* кнопки и переключатели */
+.btn{border-radius:9px;box-shadow:0 1px 2px rgb(0 0 0 / .08),0 3px 10px -4px color-mix(in srgb,var(--accent) 60%,transparent)}
+.btn.ghost,.btn.link{box-shadow:none}
+.btn.ghost{background:var(--surface)}
+.btn.danger{box-shadow:0 3px 10px -4px color-mix(in srgb,var(--bad) 60%,transparent)}
+.seg{border-radius:10px;padding:3px}
+.seg button{border-radius:7px}
+.seg button[aria-pressed="true"]{color:var(--accent);font-weight:600;box-shadow:0 1px 3px rgb(0 0 0 / .1),0 0 0 1px var(--line)}
+.gchip{background:var(--surface)}
+.gchip[aria-pressed="true"]{background:var(--grad);border-color:transparent}
+input,select,textarea{border-radius:8px}
+.tile{border-radius:12px;box-shadow:var(--sh1)}
+.tile:hover{box-shadow:var(--sh2)}
+.plist .add{border-radius:8px;background:var(--grad)}
+.total b{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+#toast{border-radius:12px;box-shadow:var(--sh2)}
+.chip{letter-spacing:.01em}
+@media (prefers-reduced-motion:no-preference){
+ .kpi,.tile,.btn,.pane{transition:transform .15s ease,box-shadow .15s ease}
+ .kpi:hover,.tile:hover{transform:translateY(-2px)}
+ .btn:active{transform:translateY(1px)}
+ .mcard{animation:mIn .16s ease-out}
+ @keyframes mIn{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}}
+
+/* выбор темы и цвета */
+.side-foot .field{flex:none}
+.look{display:flex;flex-direction:column;gap:7px}
+.look>span{font-size:12px;color:var(--muted);letter-spacing:.03em}
+.look .seg{width:100%;display:flex}.look .seg button{flex:1;text-align:center;padding:5px 2px;font-size:12px;white-space:nowrap}
+.sw{display:flex;gap:7px}
+.sw button{all:unset;cursor:pointer;width:20px;height:20px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--surface),0 0 0 3px transparent}
+.sw button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--c)}
+.sw button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+</style>
+<script>try{const t=JSON.parse(localStorage.getItem('sk_theme')||'""'),a=JSON.parse(localStorage.getItem('sk_accent')||'""');if(t)document.documentElement.dataset.theme=t;if(a)document.documentElement.dataset.accent=a}catch(e){}</script>
 </head>
 <body>
 <div class="shell">
@@ -263,8 +354,9 @@ label.sn input{width:auto}
     <nav id="tabs"></nav>
     <div class="side-foot">
       <label class="field" for="curWh"><span>Склад по умолчанию</span><select id="curWh" data-ch="curwh"></select></label>
+      <div class="look" id="lookBox"></div>
       <span class="who" id="who"></span>
-      <span class="muted" style="font-size:11px">Версия от 30.12.2026 17:25</span>
+      <span class="muted" style="font-size:11px">Версия от 01.01.2027 03:27</span>
     </div>
   </aside>
   <div class="main">
@@ -656,8 +748,11 @@ const NAVG=[['Продажи',['sale','invoices','siteord','aichat','visits','ca
 function navHtml(tabs){const m=new Map(tabs.map(t=>[t[0],t[1]]));return NAVG.map(([g,ks])=>{const its=ks.filter(k=>m.has(k));const gc={'Продажи':'g-sale','Склад':'g-stock','Финансы':'g-fin','Учёт':'g-acc'}[g]||'';return its.length?`<div class="nav-sec ${gc}"><div class="nav-g">${g}</div>`+its.map(k=>`<button data-act="tab" data-v="${k}"${S.tab===k?' aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]||''}</svg>${m.get(k)}</button>`).join('')+'</div>':''}).join('')}
 function updFab(){const f=$('#cartFab');if(!f)return;if(S.tab!=='sale'||!S.cart.length){f.hidden=true;return}const c=calcCart();f.hidden=false;f.innerHTML=`<span>Чек · ${S.cart.length} поз.</span><span>${money(c.total)} →</span>`}
 function tabsFor(){const acc=access();if(acc==='pending'||acc==='off')return [];return [['sale','Касса',can('sell')],['invoices','Продажи'+(()=>{const n=ordList().filter(o=>o.st==='new').length;return n?` <span class="nbadge" title="Новые заказы дилеров">${n}</span>`:''})(),can('sell')||can('reports')],['siteord','Заказы с сайта'+(()=>{const n=sordAttn();return n?` <span class="nbadge" title="Новые заказы, пришедший товар и товар, который нужно заказать">${n}</span>`:''})(),can('sell')],['aichat','Консультант',S.isOwner],['visits','Посетители',S.isOwner],['stock','Остатки',true],['customers','Контрагенты',true],['warranty','Гарантия',true],['ops','Приход и заказы',can('stock')],['buy','Скупка',can('buy')],['asm','Сборка ПК',can('assembly')||can('pcedit')||can('pcsite')],['office','Подотчёт',can('stock')||can('catalog')],['journal','Журнал',true],['reports','Отчёты',can('reports')],['money','Деньги',can('money')],['expenses','Расходы',can('money')],['catalog','Товары и склады',can('catalog')],['price','Прайс-лист',can('price')||can('catalog')],['calc','Расчёт ПК',can('calc')],['settings','Настройки',S.isOwner],['mycomm','Мой заработок',!!S.myComm&&!S.isOwner]].filter(t=>t[2])}
+const ACCENTS=[['','Зелёный','#1D6A4F'],['blue','Синий','#2456A6'],['violet','Фиолетовый','#5B3FA0'],['orange','Оранжевый','#B5530E'],['red','Бордовый','#A8283A'],['graphite','Графит','#2E3A40']];
+function lookBox(){const b=$('#lookBox');if(!b)return;const t=ls.get('theme',''),a=ls.get('accent','');
+  b.innerHTML=`<span>Оформление</span><div class="seg mini" role="group" aria-label="Тема">${[['light','Светлая'],['','Авто'],['dark','Тёмная']].map(([k,v])=>`<button data-act="theme" data-v="${k}" aria-pressed="${t===k}">${v}</button>`).join('')}</div><div class="sw" role="group" aria-label="Цвет">${ACCENTS.map(([k,n,c])=>`<button data-act="accent" data-v="${k}" style="--c:${c}" title="${n}" aria-label="${n}" aria-pressed="${a===k}"></button>`).join('')}</div>`}
 function render(){
-  S.pending=false;
+  S.pending=false;if(!$('#lookBox').innerHTML)lookBox();
   {const m=myStaff();const acc=access();$('#who').innerHTML=S.db?`${esc(m?.label||S.meName||'')} <span class="chip role">${S.isOwner?ROLE.owner:acc==='pending'?'Ожидает подтверждения':acc==='off'?'Отключён':esc(m?.position||(acc==='default'?'Продавец':ROLE[S.role]))}</span>${SRV()?'<button class="btn link" data-act="signout" style="padding:0 0 0 4px">Выйти</button>':''}`:''}
   const tabs=tabsFor();if(tabs.length&&!tabs.some(t=>t[0]===S.tab))S.tab=tabs[0][0];
   $('#tabs').innerHTML=navHtml(tabs);const ct=tabs.find(t=>t[0]===S.tab);$('#secTitle').textContent=ct?ct[1]:'Склад и касса';updFab();
@@ -4350,6 +4445,8 @@ cret:t=>cretForm(t.dataset.s,t.dataset.p),
   'reg-new':()=>regForm(null),'reg-edit':t=>regForm(t.dataset.id),'reg-save':()=>saveReg(false),'reg-del':()=>saveReg(true),
   'reg-post':t=>{const r=regList().find(x=>x.id===t.dataset.id);if(r)moneyForm('out',{cat:r.cat,amount:r.amount,acc:r.acc,note:r.note,reg:r.id,month:ymKey(new Date())})},
   'm-save':t=>saveMoney(t.dataset.v),'mx-edit':t=>mxForm(t.dataset.id),'mx-save':()=>mxSave(),'mx-del':()=>mxDel(),
+  'theme':t=>{const v=t.dataset.v;ls.set('theme',v);if(v)document.documentElement.dataset.theme=v;else delete document.documentElement.dataset.theme;lookBox()},
+  'accent':t=>{const v=t.dataset.v;ls.set('accent',v);if(v)document.documentElement.dataset.accent=v;else delete document.documentElement.dataset.accent;lookBox()},
   'm-edit':t=>{const m=S.moneyL.find(x=>x.id===t.dataset.id);if(!m)return;if(m.kind==='bankadj'){toast('Разницу нельзя изменить — удалите её и проведите оплату банку заново с галочкой');return}if(!can('money')){toast('Нет прав');return}moneyForm(m.kind,{edit:m.id,acc:m.acc,amount:m.amount,cat:m.cat,note:m.note,to:m.to,at:m.at,reg:m.reg,month:m.month,staff:m.staff,per:m.per,nopct:m.nopct})},
   'm-del':t=>{S.mDel=t.dataset.id;render()},'m-del-no':()=>{S.mDel=null;render()},
   'm-del-yes':async t=>{if(await guard(()=>S.db.collection('money').doc(t.dataset.id).delete(),'Операция удалена','money')){S.mDel=null}},
